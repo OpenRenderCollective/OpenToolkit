@@ -137,40 +137,103 @@ func _label(text: String, parent: Node, font_size := 13) -> Label:
 	return label
 
 func _build_ui() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("181818")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 	var margin := MarginContainer.new()
 	editor_page = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+		margin.add_theme_constant_override("margin_" + side, 6)
 	add_child(margin)
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
 	margin.add_child(column)
+
+	# Top application bar (Substance-style dark header with ghost file actions and blue primary actions).
+	var header_bar := PanelContainer.new()
+	var header_style := StyleBoxFlat.new()
+	header_style.bg_color = Color("1f1f1f")
+	header_style.border_color = Color("323232")
+	header_style.set_border_width_all(1)
+	header_style.set_corner_radius_all(4)
+	header_style.content_margin_left = 10; header_style.content_margin_right = 8
+	header_style.content_margin_top = 5; header_style.content_margin_bottom = 5
+	header_bar.add_theme_stylebox_override("panel", header_style)
+	column.add_child(header_bar)
 	var header := HBoxContainer.new()
-	column.add_child(header)
-	_label("REMIX STUDIO", header, 16).modulate = Color("70d9c0")
-	project_label = _label("No project", header)
-	project_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	project_label.custom_minimum_size.x = 80
-	project_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button("Recent projects", _show_welcome, header)
-	_button("New from capture", _new_capture, header)
-	_button("Open", _choose_open, header)
+	header.add_theme_constant_override("separation", 6)
+	header_bar.add_child(header)
+	var brand_dot := Label.new()
+	brand_dot.text = "◆"
+	brand_dot.add_theme_font_size_override("font_size", 14)
+	brand_dot.modulate = Color("76b900")
+	header.add_child(brand_dot)
+	var brand := _label("REMIX STUDIO", header, 15)
+	brand.modulate = Color("f2f2f2")
+	var project_pill := PanelContainer.new()
+	var pill_style := StyleBoxFlat.new()
+	pill_style.bg_color = Color("161616")
+	pill_style.border_color = Color("2e2e2e")
+	pill_style.set_border_width_all(1)
+	pill_style.set_corner_radius_all(3)
+	pill_style.content_margin_left = 8; pill_style.content_margin_right = 8
+	pill_style.content_margin_top = 2; pill_style.content_margin_bottom = 2
+	project_pill.add_theme_stylebox_override("panel", pill_style)
+	header.add_child(project_pill)
+	project_label = _label("No project", project_pill, 12)
+	project_label.modulate = Color("c6c6c6")
+	var header_spacer := Control.new()
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(header_spacer)
+	var ghost_box := StyleBoxFlat.new()
+	ghost_box.bg_color = Color.TRANSPARENT
+	ghost_box.set_corner_radius_all(4)
+	ghost_box.content_margin_left = 8; ghost_box.content_margin_right = 8
+	ghost_box.content_margin_top = 4; ghost_box.content_margin_bottom = 4
+	var ghost_hover := ghost_box.duplicate(); ghost_hover.bg_color = Color("2e2e2e")
+	for btn in [_button("Recent projects", _show_welcome, header), _button("New from capture", _new_capture, header), _button("Open", _choose_open, header)]:
+		btn.add_theme_stylebox_override("normal", ghost_box)
+		btn.add_theme_stylebox_override("hover", ghost_hover)
+		btn.add_theme_color_override("font_color", Color("cccccc"))
 	header.add_child(VSeparator.new())
 	var save_btn := _button("Save", _save_from_ui, header)
 	var package_btn := _button("Package mod", _choose_package, header)
 	var primary_box := StyleBoxFlat.new()
-	primary_box.bg_color = Color("1d4742")
-	primary_box.border_color = Color("4da895")
+	primary_box.bg_color = Color("2680eb")
+	primary_box.border_color = Color("3d94f5")
 	primary_box.set_border_width_all(1)
 	primary_box.set_corner_radius_all(4)
-	primary_box.content_margin_left = 10; primary_box.content_margin_right = 10
+	primary_box.content_margin_left = 12; primary_box.content_margin_right = 12
 	primary_box.content_margin_top = 4; primary_box.content_margin_bottom = 4
-	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("265c55"); primary_hover.border_color = Color("70d9c0")
-	for btn in [save_btn, package_btn]:
-		btn.add_theme_stylebox_override("normal", primary_box)
-		btn.add_theme_stylebox_override("hover", primary_hover)
+	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("378ef0"); primary_hover.border_color = Color("5ca6fa")
+	save_btn.add_theme_stylebox_override("normal", primary_box)
+	save_btn.add_theme_stylebox_override("hover", primary_hover)
+	save_btn.add_theme_color_override("font_color", Color("ffffff"))
+	var secondary_accent := primary_box.duplicate()
+	secondary_accent.bg_color = Color("233852"); secondary_accent.border_color = Color("378ef0")
+	var secondary_hover := secondary_accent.duplicate()
+	secondary_hover.bg_color = Color("2c4769"); secondary_hover.border_color = Color("5ca6fa")
+	package_btn.add_theme_stylebox_override("normal", secondary_accent)
+	package_btn.add_theme_stylebox_override("hover", secondary_hover)
+	package_btn.add_theme_color_override("font_color", Color("e6f1ff"))
+
+	# Editing action ribbon bar.
+	var ribbon := PanelContainer.new()
+	var ribbon_style := StyleBoxFlat.new()
+	ribbon_style.bg_color = Color("242424")
+	ribbon_style.border_color = Color("333333")
+	ribbon_style.set_border_width_all(1)
+	ribbon_style.set_corner_radius_all(4)
+	ribbon_style.content_margin_left = 8; ribbon_style.content_margin_right = 8
+	ribbon_style.content_margin_top = 4; ribbon_style.content_margin_bottom = 4
+	ribbon.add_theme_stylebox_override("panel", ribbon_style)
+	column.add_child(ribbon)
 	var toolbar := HFlowContainer.new()
-	column.add_child(toolbar)
+	toolbar.add_theme_constant_override("h_separation", 5)
+	ribbon.add_child(toolbar)
 	game_link_button = _button("Link to game…", _show_game_link, toolbar)
 	game_link_button.disabled = true
 	toolbar.add_child(VSeparator.new())
@@ -194,7 +257,13 @@ func _build_ui() -> void:
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
 	toolbar.add_child(VSeparator.new())
 	_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
-	_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
+	var delete_btn := _button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
+	var danger_hover := StyleBoxFlat.new()
+	danger_hover.bg_color = Color("5c262a"); danger_hover.border_color = Color("c94f56")
+	danger_hover.set_border_width_all(1); danger_hover.set_corner_radius_all(4)
+	danger_hover.content_margin_left = 8; danger_hover.content_margin_right = 8
+	danger_hover.content_margin_top = 4; danger_hover.content_margin_bottom = 4
+	delete_btn.add_theme_stylebox_override("hover", danger_hover)
 	var authoring_area := VSplitContainer.new()
 	authoring_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	authoring_area.split_offset = 110
@@ -224,7 +293,7 @@ func _build_ui() -> void:
 	left.add_child(capture_tools)
 	var capture_heading := _label("CAPTURE", capture_tools, 12)
 	capture_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capture_heading.modulate = Color("8fa9bf")
+	capture_heading.modulate = Color("a8a8a8")
 	capture_folder_button = _button("Capture folder…", _choose_capture_folder, capture_tools)
 	capture_folder_button.tooltip_text = "Choose the folder whose captures are listed, such as a game's rtx-remix/captures."
 	capture_folder_button.disabled = true
@@ -242,7 +311,7 @@ func _build_ui() -> void:
 			var entry: Dictionary = capture_list.get_item_metadata(index)
 			_change_capture(entry.id, not entry.get("attached", true)))
 	left.add_child(capture_list)
-	_label("SCENE", scene_box, 12).modulate = Color("8fa9bf")
+	_label("SCENE", scene_box, 12).modulate = Color("a8a8a8")
 	tree = Tree.new()
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.hide_root = true
@@ -254,7 +323,7 @@ func _build_ui() -> void:
 	layer_box.add_child(layer_tools)
 	var layers_heading := _label("LAYERS", layer_tools, 12)
 	layers_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layers_heading.modulate = Color("8fa9bf")
+	layers_heading.modulate = Color("a8a8a8")
 	layer_new_button = _button("New", _new_layer, layer_tools)
 	layer_new_button.tooltip_text = "Create a .usda layer under the selected layer"
 	layer_add_button = _button("Add…", _add_layer, layer_tools)
@@ -288,10 +357,24 @@ func _build_ui() -> void:
 	logic_editor.selection_provider = func(): return selection
 	logic_editor.message.connect(_log)
 	center_tabs.add_child(logic_editor)
+	var view_bar := PanelContainer.new()
+	var view_bar_style := StyleBoxFlat.new()
+	view_bar_style.bg_color = Color("1b1b1b")
+	view_bar_style.border_color = Color("2f2f2f")
+	view_bar_style.set_border_width_all(1)
+	view_bar_style.set_corner_radius_all(3)
+	view_bar_style.content_margin_left = 6; view_bar_style.content_margin_right = 6
+	view_bar_style.content_margin_top = 3; view_bar_style.content_margin_bottom = 3
+	view_bar.add_theme_stylebox_override("panel", view_bar_style)
+	center_panel.add_child(view_bar)
 	var view_tools := HFlowContainer.new()
-	center_panel.add_child(view_tools)
+	view_tools.add_theme_constant_override("h_separation", 4)
+	view_tools.add_theme_constant_override("v_separation", 3)
+	view_bar.add_child(view_tools)
 	render_toggle = CheckButton.new()
 	var renderer_label := Label.new(); renderer_label.text = "Renderer"
+	renderer_label.add_theme_font_size_override("font_size", 12)
+	renderer_label.modulate = Color("a6a6a6")
 	renderer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	view_tools.add_child(renderer_label)
 	renderer_select = OptionButton.new()
@@ -348,7 +431,7 @@ func _build_ui() -> void:
 	var right := VBoxContainer.new()
 	right_card.add_child(right)
 	var props_heading := _label("PROPERTIES", right, 12)
-	props_heading.modulate = Color("8fa9bf")
+	props_heading.modulate = Color("a8a8a8")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

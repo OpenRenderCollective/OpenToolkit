@@ -434,7 +434,7 @@ func frame_selection(all := false) -> void:
 
 func _draw() -> void:
 	_sync_view()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("111820"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("161616"))
 	var rendering := rendered_texture != null and show_render
 	if rendering:
 		draw_texture_rect(rendered_texture, _view_rect(), false)
@@ -448,7 +448,7 @@ func _draw() -> void:
 			a = Vector3(a.x, a.z, 0); b = Vector3(b.x, b.z, 0)
 			c = Vector3(c.x, c.z, 0); d = Vector3(d.x, d.z, 0)
 		if not rendering:
-			_line(a, b, Color("23303c")); _line(c, d, Color("23303c"))
+			_line(a, b, Color("292929")); _line(c, d, Color("292929"))
 	if wire_viewport != null:
 		draw_texture_rect(wire_viewport.get_texture(), _view_rect(), false)
 	skeleton_overlay.draw(self)

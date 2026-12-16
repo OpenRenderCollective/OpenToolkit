@@ -123,7 +123,7 @@ func _apply_header_style(category: String, loaded: bool) -> void:
 	header.border_color = accent.darkened(0.15)
 	var header_sel := header.duplicate()
 	header_sel.bg_color = bg.lightened(0.12)
-	header_sel.border_color = Color("70d9c0")
+	header_sel.border_color = Color("378ef0")
 	header_sel.border_width_left = 2
 	header_sel.border_width_right = 2
 	header_sel.border_width_top = 3

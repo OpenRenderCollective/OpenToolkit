@@ -53,23 +53,23 @@ func _group(name: String, default_open := true) -> VBoxContainer:
 	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	header.toggle_mode = true; header.button_pressed = open_now
 	var closed_box := StyleBoxFlat.new()
-	closed_box.bg_color = Color("18222c")
-	closed_box.border_color = Color("3a5266")
+	closed_box.bg_color = Color("2a2a2a")
+	closed_box.border_color = Color("4f4f4f")
 	closed_box.border_width_left = 3
 	closed_box.set_corner_radius_all(3)
 	closed_box.content_margin_left = 8; closed_box.content_margin_right = 8
 	closed_box.content_margin_top = 5; closed_box.content_margin_bottom = 5
 	var open_box := closed_box.duplicate()
-	open_box.bg_color = Color("1a3338")
-	open_box.border_color = Color("70d9c0")
+	open_box.bg_color = Color("313131")
+	open_box.border_color = Color("378ef0")
 	var hover_box := open_box.duplicate()
-	hover_box.bg_color = Color("214248")
+	hover_box.bg_color = Color("3a3a3a")
 	header.add_theme_stylebox_override("normal", closed_box)
 	header.add_theme_stylebox_override("pressed", open_box)
 	header.add_theme_stylebox_override("hover", hover_box)
 	header.add_theme_stylebox_override("hover_pressed", hover_box)
-	header.add_theme_color_override("font_color", Color("d9e9f2"))
-	header.add_theme_color_override("font_pressed_color", Color("eefaf7"))
+	header.add_theme_color_override("font_color", Color("dcdcdc"))
+	header.add_theme_color_override("font_pressed_color", Color("ffffff"))
 	add_child(header)
 	var body := VBoxContainer.new(); body.visible = open_now; add_child(body)
 	header.toggled.connect(func(open: bool):

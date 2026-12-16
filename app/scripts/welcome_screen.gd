@@ -15,8 +15,8 @@ func _ready() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		add_theme_constant_override("margin_" + side, 24)
 	var column := VBoxContainer.new(); add_child(column)
-	var heading := Label.new(); heading.text = "REMIX STUDIO"
-	heading.add_theme_font_size_override("font_size", 24); heading.modulate = Color("70d9c0"); column.add_child(heading)
+	var heading := Label.new(); heading.text = "◆  REMIX STUDIO"
+	heading.add_theme_font_size_override("font_size", 24); heading.modulate = Color("f0f0f0"); column.add_child(heading)
 	var actions := HFlowContainer.new(); column.add_child(actions)
 	_button("Open project…", func(): browse.emit(), actions)
 	_button("New from capture…", func(): create_project.emit(), actions)
@@ -47,8 +47,8 @@ func refresh(sessions: RefCounted, has_project: bool) -> void:
 		var available := FileAccess.file_exists(path)
 		var panel := PanelContainer.new(); panel.custom_minimum_size.x = 276; cards.add_child(panel)
 		var card_style := StyleBoxFlat.new()
-		card_style.bg_color = Color("17202a")
-		card_style.border_color = Color("2b3c4e")
+		card_style.bg_color = Color("222222")
+		card_style.border_color = Color("363636")
 		card_style.set_border_width_all(1)
 		card_style.set_corner_radius_all(6)
 		card_style.content_margin_left = 10; card_style.content_margin_right = 10
@@ -57,8 +57,8 @@ func refresh(sessions: RefCounted, has_project: bool) -> void:
 		var body := VBoxContainer.new(); panel.add_child(body)
 		var preview_frame := PanelContainer.new()
 		var preview_style := StyleBoxFlat.new()
-		preview_style.bg_color = Color("0e1319")
-		preview_style.border_color = Color("22303e")
+		preview_style.bg_color = Color("161616")
+		preview_style.border_color = Color("2d2d2d")
 		preview_style.set_border_width_all(1)
 		preview_style.set_corner_radius_all(4)
 		preview_frame.add_theme_stylebox_override("panel", preview_style)
