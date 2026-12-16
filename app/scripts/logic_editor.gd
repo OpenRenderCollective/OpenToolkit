@@ -37,24 +37,42 @@ var undo_button: Button
 var redo_button: Button
 
 func _init() -> void:
-	var tools := HFlowContainer.new()
-	add_child(tools)
+	var bar := PanelContainer.new()
+	var bar_style := StyleBoxFlat.new()
+	bar_style.bg_color = Color("1b1b1b")
+	bar_style.border_color = Color("2f2f2f")
+	bar_style.set_border_width_all(1)
+	bar_style.set_corner_radius_all(3)
+	bar_style.content_margin_left = 6; bar_style.content_margin_right = 6
+	bar_style.content_margin_top = 3; bar_style.content_margin_bottom = 3
+	bar.add_theme_stylebox_override("panel", bar_style)
+	add_child(bar)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 4)
+	bar.add_child(tools)
 	graphs = OptionButton.new()
-	graphs.custom_minimum_size.x = 220
+	graphs.custom_minimum_size.x = 200
+	graphs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	graphs.fit_to_longest_item = false
+	graphs.clip_text = true
 	graphs.tooltip_text = "The logic graphs of the project"
 	graphs.item_selected.connect(func(index: int): show_graph(String(graphs.get_item_metadata(index))))
 	tools.add_child(graphs)
-	_button("New graph", new_graph, tools, "Create a graph on the replacement of the prim selected in the scene")
-	_button("Delete graph", func(): if not graph_path.is_empty(): _run({"op": "logic_delete", "graph": graph_path}), tools)
+	_button("New", new_graph, tools, "Create a graph on the replacement of the prim selected in the scene")
+	_button("Delete", func(): if not graph_path.is_empty(): _run({"op": "logic_delete", "graph": graph_path}), tools, "Delete this logic graph")
+	tools.add_child(VSeparator.new())
 	_button("Add node", func(): open_palette(graph.size / 2), tools, "Search the components (or right-click the canvas)")
 	_button("Frame", frame_selection, tools, "Put a frame around the selected nodes")
 	frame_text = LineEdit.new()
-	frame_text.placeholder_text = "frame text"
-	frame_text.custom_minimum_size.x = 140
+	frame_text.placeholder_text = "Frame label…"
+	frame_text.custom_minimum_size.x = 120
 	frame_text.text_submitted.connect(_describe_frame)
 	tools.add_child(frame_text)
+	# Keep undo_button/redo_button available for standalone tests; the main toolbar already provides Undo/Redo.
 	undo_button = _button("Undo", func(): _run({"op": "undo"}), tools)
 	redo_button = _button("Redo", func(): _run({"op": "redo"}), tools)
+	undo_button.visible = false
+	redo_button.visible = false
 	var split := VSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(split)
@@ -93,6 +111,16 @@ func _button(text: String, action: Callable, parent: Node, tooltip := "") -> But
 	var button := Button.new()
 	button.text = text
 	button.tooltip_text = tooltip
+	var flat := StyleBoxEmpty.new()
+	flat.content_margin_left = 7; flat.content_margin_right = 7
+	flat.content_margin_top = 4; flat.content_margin_bottom = 4
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color("343434"); hover.set_corner_radius_all(3)
+	hover.content_margin_left = 7; hover.content_margin_right = 7
+	hover.content_margin_top = 4; hover.content_margin_bottom = 4
+	button.add_theme_stylebox_override("normal", flat)
+	button.add_theme_stylebox_override("disabled", flat)
+	button.add_theme_stylebox_override("hover", hover)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button

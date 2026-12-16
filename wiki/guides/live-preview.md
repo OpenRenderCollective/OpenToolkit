@@ -2,8 +2,6 @@
 
 OpenToolkit's viewport starts in a fast 3D **Layout** mode and lets you toggle live path-traced rendering on demand using either **Remix** (Remix Plus / stock RTX Remix) or **OpenRemix**.
 
-![Remix render settings dialog showing upscaler, quality preset, and viewport resolution controls](../assets/screenshots/render-settings.png)
-
 ## Switching Renderers and Toggling Preview
 
 In the viewport toolbar:

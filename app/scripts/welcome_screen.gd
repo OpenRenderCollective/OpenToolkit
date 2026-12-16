@@ -15,7 +15,7 @@ func _ready() -> void:
 	for side in ["left", "right", "top", "bottom"]:
 		add_theme_constant_override("margin_" + side, 24)
 	var column := VBoxContainer.new(); add_child(column)
-	var heading := Label.new(); heading.text = "◆  REMIX STUDIO"
+	var heading := Label.new(); heading.text = "◆  OPENTOOLKIT"
 	heading.add_theme_font_size_override("font_size", 24); heading.modulate = Color("f0f0f0"); column.add_child(heading)
 	var actions := HFlowContainer.new(); column.add_child(actions)
 	_button("Open project…", func(): browse.emit(), actions)

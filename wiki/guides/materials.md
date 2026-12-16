@@ -20,8 +20,6 @@ Switch **Surface model** between **Opaque** (`AperturePBR_Opacity`) and **Transl
 
 Scrolling down the Material Inspector exposes Animation (sprite sheets), Texture Transform, Clear Coat, Energy-Conserving BSDF (OpenPBR), Fuzz, Dielectric Specular, Specular Occlusion, Detail Layers, and Remix Flags.
 
-![Material inspector scrolled to Animation, Texture Transform, and Clear Coat sections](../assets/screenshots/materials-openpbr.png)
-
 The table below lists every Remix Plus feature OpenToolkit authors (checked against Remix Plus `dev` at `1ee4a2c`, Remix API 1.12), where it previews in the viewport, and how it behaves in game:
 
 | Feature | What OpenToolkit writes | Viewport (Remix Plus worker) | In game |

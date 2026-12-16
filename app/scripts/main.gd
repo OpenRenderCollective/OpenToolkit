@@ -129,6 +129,27 @@ func _button(text: String, action: Callable, parent: Node) -> Button:
 	parent.add_child(button)
 	return button
 
+func _flat_button(text: String, action: Callable, parent: Node) -> Button:
+	var button := _button(text, action, parent)
+	_make_flat(button)
+	return button
+
+func _make_flat(button: BaseButton) -> void:
+	var normal := StyleBoxEmpty.new()
+	normal.content_margin_left = 7; normal.content_margin_right = 7
+	normal.content_margin_top = 4; normal.content_margin_bottom = 4
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color("343434")
+	hover.set_corner_radius_all(3)
+	hover.content_margin_left = 7; hover.content_margin_right = 7
+	hover.content_margin_top = 4; hover.content_margin_bottom = 4
+	var pressed := hover.duplicate(); pressed.bg_color = Color("1f67bd")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("disabled", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover_pressed", pressed)
+
 func _label(text: String, parent: Node, font_size := 13) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -171,7 +192,7 @@ func _build_ui() -> void:
 	brand_dot.add_theme_font_size_override("font_size", 14)
 	brand_dot.modulate = Color("76b900")
 	header.add_child(brand_dot)
-	var brand := _label("REMIX STUDIO", header, 15)
+	var brand := _label("OPENTOOLKIT", header, 15)
 	brand.modulate = Color("f2f2f2")
 	var project_pill := PanelContainer.new()
 	var pill_style := StyleBoxFlat.new()
@@ -188,16 +209,20 @@ func _build_ui() -> void:
 	var header_spacer := Control.new()
 	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(header_spacer)
-	var ghost_box := StyleBoxFlat.new()
-	ghost_box.bg_color = Color.TRANSPARENT
-	ghost_box.set_corner_radius_all(4)
-	ghost_box.content_margin_left = 8; ghost_box.content_margin_right = 8
-	ghost_box.content_margin_top = 4; ghost_box.content_margin_bottom = 4
-	var ghost_hover := ghost_box.duplicate(); ghost_hover.bg_color = Color("2e2e2e")
-	for btn in [_button("Recent projects", _show_welcome, header), _button("New from capture", _new_capture, header), _button("Open", _choose_open, header)]:
-		btn.add_theme_stylebox_override("normal", ghost_box)
-		btn.add_theme_stylebox_override("hover", ghost_hover)
-		btn.add_theme_color_override("font_color", Color("cccccc"))
+	var file_menu := MenuButton.new()
+	file_menu.text = "File ▾"
+	file_menu.flat = false
+	_make_flat(file_menu)
+	file_menu.get_popup().add_item("Recent projects", 0)
+	file_menu.get_popup().add_item("New from capture…", 1)
+	file_menu.get_popup().add_item("Open project…", 2)
+	file_menu.get_popup().id_pressed.connect(func(id: int):
+		if id == 0: _show_welcome()
+		elif id == 1: _new_capture()
+		elif id == 2: _choose_open())
+	header.add_child(file_menu)
+	game_link_button = _flat_button("Link to game…", _show_game_link, header)
+	game_link_button.disabled = true
 	header.add_child(VSeparator.new())
 	var save_btn := _button("Save", _save_from_ui, header)
 	var package_btn := _button("Package mod", _choose_package, header)
@@ -220,48 +245,44 @@ func _build_ui() -> void:
 	package_btn.add_theme_stylebox_override("hover", secondary_hover)
 	package_btn.add_theme_color_override("font_color", Color("e6f1ff"))
 
-	# Editing action ribbon bar.
+	# Editing action ribbon bar (spacious, cleanly grouped flat toolbar).
 	var ribbon := PanelContainer.new()
 	var ribbon_style := StyleBoxFlat.new()
-	ribbon_style.bg_color = Color("242424")
-	ribbon_style.border_color = Color("333333")
+	ribbon_style.bg_color = Color("232323")
+	ribbon_style.border_color = Color("303030")
 	ribbon_style.set_border_width_all(1)
-	ribbon_style.set_corner_radius_all(4)
+	ribbon_style.set_corner_radius_all(3)
 	ribbon_style.content_margin_left = 8; ribbon_style.content_margin_right = 8
-	ribbon_style.content_margin_top = 4; ribbon_style.content_margin_bottom = 4
+	ribbon_style.content_margin_top = 3; ribbon_style.content_margin_bottom = 3
 	ribbon.add_theme_stylebox_override("panel", ribbon_style)
 	column.add_child(ribbon)
-	var toolbar := HFlowContainer.new()
-	toolbar.add_theme_constant_override("h_separation", 5)
+	var toolbar := HBoxContainer.new()
+	toolbar.add_theme_constant_override("separation", 4)
 	ribbon.add_child(toolbar)
-	game_link_button = _button("Link to game…", _show_game_link, toolbar)
-	game_link_button.disabled = true
+	_flat_button("Undo", func(): _command({"op": "undo"}), toolbar)
+	_flat_button("Redo", func(): _command({"op": "redo"}), toolbar)
 	toolbar.add_child(VSeparator.new())
-	_button("Undo", func(): _command({"op": "undo"}), toolbar)
-	_button("Redo", func(): _command({"op": "redo"}), toolbar)
-	toolbar.add_child(VSeparator.new())
-	import_button = _button("Ingest asset", _choose_ingest, toolbar)
+	import_button = _flat_button("Ingest asset", _choose_ingest, toolbar)
 	import_button.tooltip_text = "Choose assets, or drop model/image files into the window to ingest them."
-	_button("Cancel import", _cancel_import, toolbar)
 	toolbar.add_child(VSeparator.new())
-	_button("Add mesh", func(): _use_asset("add_mesh"), toolbar)
-	_button("Replace mesh", func(): _use_asset("replace_mesh"), toolbar)
-	_button("Replace material", func(): _use_asset("replace_material"), toolbar)
+	_flat_button("Add mesh", func(): _use_asset("add_mesh"), toolbar)
+	_flat_button("Replace mesh", func(): _use_asset("replace_mesh"), toolbar)
+	_flat_button("Replace material", func(): _use_asset("replace_material"), toolbar)
 	var lights := MenuButton.new()
 	lights.text = "Add light ▾"
 	lights.flat = false
+	_make_flat(lights)
 	toolbar.add_child(lights)
 	var types := ["SphereLight", "SpotLight", "RectLight", "DiskLight", "CylinderLight", "DistantLight", "DomeLight"]
 	for type in types:
 		lights.get_popup().add_item(type.trim_suffix("Light"))
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
 	toolbar.add_child(VSeparator.new())
-	_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
-	var delete_btn := _button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
+	_flat_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
+	var delete_btn := _flat_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
 	var danger_hover := StyleBoxFlat.new()
-	danger_hover.bg_color = Color("5c262a"); danger_hover.border_color = Color("c94f56")
-	danger_hover.set_border_width_all(1); danger_hover.set_corner_radius_all(4)
-	danger_hover.content_margin_left = 8; danger_hover.content_margin_right = 8
+	danger_hover.bg_color = Color("5c262a"); danger_hover.set_corner_radius_all(3)
+	danger_hover.content_margin_left = 7; danger_hover.content_margin_right = 7
 	danger_hover.content_margin_top = 4; danger_hover.content_margin_bottom = 4
 	delete_btn.add_theme_stylebox_override("hover", danger_hover)
 	var authoring_area := VSplitContainer.new()
@@ -273,20 +294,20 @@ func _build_ui() -> void:
 	authoring_area.add_child(workspace)
 	# Captures, Scene and Layers, each resizable by dragging the bars between them.
 	var left_split := VSplitContainer.new()
-	left_split.custom_minimum_size.x = 210
+	left_split.custom_minimum_size.x = 220
 	workspace.add_child(left_split)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.y = 90
+	left.custom_minimum_size.y = 96
 	left_split.add_child(left)
 	var lower_split := VSplitContainer.new()
 	lower_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_split.add_child(lower_split)
 	var scene_box := VBoxContainer.new()
-	scene_box.custom_minimum_size.y = 80
+	scene_box.custom_minimum_size.y = 90
 	scene_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lower_split.add_child(scene_box)
 	var layer_box := VBoxContainer.new()
-	layer_box.custom_minimum_size.y = 90
+	layer_box.custom_minimum_size.y = 96
 	lower_split.add_child(layer_box)
 	_restore_splits({"captures": left_split, "layers": lower_split})
 	var capture_tools := HBoxContainer.new()
@@ -294,7 +315,7 @@ func _build_ui() -> void:
 	var capture_heading := _label("CAPTURE", capture_tools, 12)
 	capture_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	capture_heading.modulate = Color("a8a8a8")
-	capture_folder_button = _button("Capture folder…", _choose_capture_folder, capture_tools)
+	capture_folder_button = _flat_button("Capture folder…", _choose_capture_folder, capture_tools)
 	capture_folder_button.tooltip_text = "Choose the folder whose captures are listed, such as a game's rtx-remix/captures."
 	capture_folder_button.disabled = true
 	capture_folder_label = _label("", left, 11)
@@ -324,11 +345,11 @@ func _build_ui() -> void:
 	var layers_heading := _label("LAYERS", layer_tools, 12)
 	layers_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layers_heading.modulate = Color("a8a8a8")
-	layer_new_button = _button("New", _new_layer, layer_tools)
+	layer_new_button = _flat_button("New", _new_layer, layer_tools)
 	layer_new_button.tooltip_text = "Create a .usda layer under the selected layer"
-	layer_add_button = _button("Add…", _add_layer, layer_tools)
+	layer_add_button = _flat_button("Add…", _add_layer, layer_tools)
 	layer_add_button.tooltip_text = "Add an existing .usda file under the selected layer"
-	layer_remove_button = _button("Remove", _remove_layer, layer_tools)
+	layer_remove_button = _flat_button("Remove", _remove_layer, layer_tools)
 	layer_remove_button.tooltip_text = "Remove the selected layer from the project. The file is kept."
 	for button in [layer_new_button, layer_add_button, layer_remove_button]: button.disabled = true
 	layer_tree = Tree.new()
@@ -367,20 +388,15 @@ func _build_ui() -> void:
 	view_bar_style.content_margin_top = 3; view_bar_style.content_margin_bottom = 3
 	view_bar.add_theme_stylebox_override("panel", view_bar_style)
 	center_panel.add_child(view_bar)
-	var view_tools := HFlowContainer.new()
-	view_tools.add_theme_constant_override("h_separation", 4)
-	view_tools.add_theme_constant_override("v_separation", 3)
+	var view_tools := HBoxContainer.new()
+	view_tools.add_theme_constant_override("separation", 4)
 	view_bar.add_child(view_tools)
 	render_toggle = CheckButton.new()
-	var renderer_label := Label.new(); renderer_label.text = "Renderer"
-	renderer_label.add_theme_font_size_override("font_size", 12)
-	renderer_label.modulate = Color("a6a6a6")
-	renderer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	view_tools.add_child(renderer_label)
 	renderer_select = OptionButton.new()
 	renderer_select.add_item("Remix"); renderer_select.add_item("OpenRemix")
 	renderer_select.select(1 if render_settings.renderer == "openremix" else 0)
 	renderer_select.item_selected.connect(_select_renderer)
+	renderer_select.tooltip_text = "Active viewport renderer"
 	view_tools.add_child(renderer_select)
 	render_toggle.text = "Render"
 	render_toggle.button_pressed = true
@@ -388,9 +404,8 @@ func _build_ui() -> void:
 		viewport.show_render = value
 		_sync_renderer())
 	view_tools.add_child(render_toggle)
-	_button("Render settings", _show_render_settings, view_tools)
-	var game_camera := _button("Game camera", _view_from_capture_camera, view_tools)
-	game_camera.tooltip_text = "Look through the camera the game had when this capture was taken."
+	_flat_button("Settings", _show_render_settings, view_tools).tooltip_text = "Remix render settings"
+	view_tools.add_child(VSeparator.new())
 	camera_mode = OptionButton.new()
 	camera_mode.add_item("Drone", LayoutView.CameraMode.DRONE)
 	camera_mode.add_item("Orbit", LayoutView.CameraMode.ORBIT)
@@ -402,12 +417,15 @@ func _build_ui() -> void:
 	transform_tool.tooltip_text = "Drag the colored axes or rings. Snap uses 1 unit / 15°. Escape cancels a drag."
 	transform_tool.item_selected.connect(func(index: int): viewport.gizmo.set_mode(index))
 	view_tools.add_child(transform_tool)
-	_button("Frame all", func(): viewport.frame_selection(true), view_tools)
-	_button("Frame selection", func(): viewport.frame_selection(), view_tools)
 	var snap := CheckButton.new()
 	snap.text = "Snap"
 	snap.toggled.connect(func(value: bool): viewport.snap = value)
 	view_tools.add_child(snap)
+	view_tools.add_child(VSeparator.new())
+	var game_camera := _flat_button("Game cam", _view_from_capture_camera, view_tools)
+	game_camera.tooltip_text = "Look through the camera the game had when this capture was taken."
+	_flat_button("Frame all", func(): viewport.frame_selection(true), view_tools)
+	_flat_button("Frame", func(): viewport.frame_selection(), view_tools).tooltip_text = "Frame selection (F)"
 	viewport = LayoutView.new()
 	viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	viewport.custom_minimum_size = Vector2(400, 300)

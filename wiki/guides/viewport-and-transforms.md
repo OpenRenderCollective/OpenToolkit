@@ -2,7 +2,7 @@
 
 The central **Viewport** tab lets you inspect your capture in a fast 3D Layout view or switch on live path-traced rendering, while moving, rotating, and scaling meshes and lights with interactive gizmos or keyboard shortcuts.
 
-![3D Viewport showing selected mesh with Move gizmo and toolbar](../assets/screenshots/viewport-gizmo.png)
+![3D Viewport showing selected mesh with Move gizmo and toolbar](../assets/screenshots/mesh-and-categories.png)
 
 ## Camera Navigation
 

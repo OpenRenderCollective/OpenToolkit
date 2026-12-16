@@ -6,7 +6,7 @@
 
 OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.com/NVIDIAGameWorks/toolkit-remix). Built with a Godot 4 UI and a native C++ OpenUSD backend, it prioritizes fast startup, low bloat, clean USD authoring, and first-class support for both Windows and Linux.
 
-![OpenToolkit workspace showing the 3D viewport, scene hierarchy, captures, layers, asset library, and properties inspector](wiki/assets/screenshots/workspace-overview.png)
+![OpenToolkit workspace showing the 3D viewport, scene hierarchy, captures, layers, asset library, and material inspector](wiki/assets/screenshots/materials-inspector.png)
 
 ## What You Can Do
 

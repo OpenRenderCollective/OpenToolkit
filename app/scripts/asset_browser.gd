@@ -30,7 +30,7 @@ func _ready() -> void:
 	custom_minimum_size.y = 170
 	var bar := HFlowContainer.new()
 	add_child(bar)
-	var title := Label.new(); title.text = "ASSET LIBRARY"; bar.add_child(title)
+	var title := Label.new(); title.text = "ASSET LIBRARY"; title.modulate = Color("a8a8a8"); title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; bar.add_child(title)
 	_button("New folder", func(): _name_dialog("New folder", "", func(value: String):
 		var created := catalog.create_folder(value, current_folder)
 		if not created.is_empty(): _navigate(created)), bar)

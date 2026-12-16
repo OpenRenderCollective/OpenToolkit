@@ -2,7 +2,7 @@
 
 The **ASSET LIBRARY** at the bottom of the workspace manages all models, materials, and textures ingested into your project.
 
-![Asset Library with ingested material and mesh thumbnails and inspector preview](../assets/screenshots/asset-browser-ingestion.png)
+![Workspace with Asset Library thumbnails and material controls](../assets/screenshots/materials-inspector.png)
 
 ## Supported File Formats
 

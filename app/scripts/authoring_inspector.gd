@@ -355,6 +355,16 @@ func _field(field: Dictionary, parent: Node) -> void:
 	var is_bool: bool = field.control == "bool"
 	var value_box := _inline_row(field.label, parent, field.get("tooltip", ""), is_bool)
 	var reset := Button.new(); reset.text = "↺"; reset.tooltip_text = "Reset override in the active authoring layer"
+	var reset_flat := StyleBoxEmpty.new()
+	reset_flat.content_margin_left = 5; reset_flat.content_margin_right = 5
+	reset_flat.content_margin_top = 2; reset_flat.content_margin_bottom = 2
+	var reset_hover := StyleBoxFlat.new()
+	reset_hover.bg_color = Color("343434"); reset_hover.set_corner_radius_all(3)
+	reset_hover.content_margin_left = 5; reset_hover.content_margin_right = 5
+	reset_hover.content_margin_top = 2; reset_hover.content_margin_bottom = 2
+	reset.add_theme_stylebox_override("normal", reset_flat)
+	reset.add_theme_stylebox_override("disabled", reset_flat)
+	reset.add_theme_stylebox_override("hover", reset_hover)
 	value_box.get_parent().add_child(reset)
 	reset.pressed.connect(func(): command_requested.emit({"op": "reset_authoring_property", "path": field.path, "property": field.property}))
 	var command := {"op": "set_authoring_property", "path": field.path, "property": field.property, "label": field.label}
