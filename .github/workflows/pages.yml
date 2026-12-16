@@ -1,0 +1,108 @@
+# Website and wiki: builds the site with MkDocs + Material (see wiki/contributing-docs.md).
+# - Pull requests into master, main, or dev: strict build only, so broken links,
+#   missing anchors, and pages left out of the nav fail the check.
+# - Push to master/dev: strict build, then mike deploys the "dev" version to gh-pages
+#   when repository variable PAGES_PUBLISH is set to "true".
+# - Release tags (vX.Y.Z): deploys version "X.Y" with alias "latest".
+name: Pages
+
+on:
+  push:
+    branches: [master, main, dev]
+    tags: ['v[0-9]*']
+  pull_request:
+    branches: [master, main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages-deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NO_MKDOCS_2_WARNING: "1"
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: wiki/requirements.txt
+      - run: pip install -r wiki/requirements.txt
+      - name: Build (strict)
+        run: mkdocs build --strict --site-dir site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: wiki/requirements.txt
+      - run: pip install -r wiki/requirements.txt
+
+      - name: Pick the docs version
+        id: version
+        shell: bash
+        run: |
+          ref="${GITHUB_REF}"
+          case "$ref" in
+            refs/heads/master|refs/heads/main|refs/heads/dev)
+              echo "version=dev" >> "$GITHUB_OUTPUT"
+              echo "kind=dev" >> "$GITHUB_OUTPUT"
+              ;;
+            refs/tags/v*)
+              full="${ref#refs/tags/v}"
+              if [[ ! "$full" =~ ^([0-9]+)\.([0-9]+) ]]; then
+                echo "::error::cannot read a version from tag '$ref'"
+                exit 1
+              fi
+              echo "version=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+              echo "kind=release" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "kind=none" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Build (strict)
+        run: mkdocs build --strict --site-dir site
+        env:
+          DOCS_DEV: ${{ steps.version.outputs.kind == 'dev' }}
+
+      - name: Fetch gh-pages
+        if: steps.version.outputs.kind != 'none' && vars.PAGES_PUBLISH == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages:gh-pages || echo "No gh-pages branch yet; mike creates it."
+
+      - name: Deploy the dev docs
+        if: steps.version.outputs.kind == 'dev' && vars.PAGES_PUBLISH == 'true'
+        run: |
+          mike deploy --push --update-aliases --title "dev" dev
+          mike list latest > /dev/null 2>&1 || mike set-default --push dev
+        env:
+          DOCS_DEV: "true"
+
+      - name: Deploy the release docs
+        if: steps.version.outputs.kind == 'release' && vars.PAGES_PUBLISH == 'true'
+        run: |
+          mike deploy --push --update-aliases --title "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.version }}" latest
+          mike set-default --push latest
+        env:
+          DOCS_DEV: "false"
