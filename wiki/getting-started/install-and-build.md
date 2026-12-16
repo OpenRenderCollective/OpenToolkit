@@ -35,7 +35,7 @@ python scripts/bootstrap.py openremix
 python scripts/bootstrap.py run
 ```
 
-On Linux, `python scripts/bootstrap.py remix` also builds the stock RTX Remix runtime (with OpenToolkit's viewport patch) for the **Remix** renderer. Running `bootstrap.py` with no step builds everything and runs the tests; it is Linux only, because the stock runtime step is.
+On Linux, you can also run `python scripts/bootstrap.py remix` to build the stock RTX Remix runtime (with OpenToolkit's viewport patch) for the **Remix** renderer. Running `python scripts/bootstrap.py` with no arguments runs every build step and the test suite (Linux only, since the stock RTX Remix step is Linux-only).
 
 Each step is cached inside `.work/` and `build/`, so after a code update you usually only need:
 

@@ -25,7 +25,7 @@ OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.
 | --- | --- | --- | --- |
 | **[Remix Plus](https://github.com/RemixProjGroup/dxvk-remix)** | Full (checked against `dev` `1ee4a2c`, API 1.12) | Windows & Linux (via Wine + Vulkan frame relay) | Automatic runtime capability probing (`QueryStructSupport`); Energy-Conserving BSDF / OpenPBR mode 2 by default |
 | **[OpenRemix](https://github.com/OpenRenderCollective/OpenRemix)** | Full | Windows & Linux (native) | Fast native preview without Wine |
-| **Stock RTX Remix** | AperturePBR, lights, categories, and Logic graphs (Remix Plus-only material fields and Logic components such as Rtx Option Write and Game Value do nothing there) | Linux (patched runtime built by `bootstrap.py remix`) | Inspector dims fields the active renderer does not show while keeping them editable for the target game |
+| **Stock RTX Remix** | Core features (AperturePBR, lights, categories, standard Logic) | Linux (built via `bootstrap.py remix`) | Remix Plus-only material fields and Logic components are dimmed in the inspector and ignored by stock Remix, while staying editable for Remix Plus targets |
 
 ## Documentation & Wiki
 

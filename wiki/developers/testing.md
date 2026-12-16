@@ -29,7 +29,7 @@ GPU tests open a real window and need a working GPU:
 python scripts/bootstrap.py gpu-test
 ```
 
-This runs 14 UI and rendering smoke tests (authoring UI, light guides, placement, multiple captures, capture textures, and more), the OpenRemix smoke tests on Linux, and, when the Remix Plus worker and runtime are set up (`bootstrap.py remix-plus`), these two:
+This runs 14 UI and rendering smoke tests (authoring UI, light guides, placement, multiple captures, capture textures, and more) plus the Linux OpenRemix smoke tests. When the Remix Plus worker and runtime are set up (`bootstrap.py remix-plus`), it also runs:
 
 - **`app/tests/remix_plus_viewport_smoke.gd`**: Confirms shared frames arrive in the viewport and that editing an Energy-Conserving BSDF input (fuzz) visibly changes the rendered image.
 - **`app/tests/remix_plus_handover_stress.gd`**: Exercises rapid per-frame material edits, bursts of edits, output resolution changes, and worker restarts in one continuous session.

@@ -13,7 +13,7 @@ python scripts/bootstrap.py test
 python scripts/bootstrap.py run
 ```
 
-Running `bootstrap.py` with no step does every build step plus the tests; it is Linux only, because the stock runtime step is.
+Running `python scripts/bootstrap.py` with no arguments runs every build step and the test suite (Linux only, since the stock RTX Remix step is Linux-only).
 
 ## Cross-Building the Remix Plus Worker on Linux
 
