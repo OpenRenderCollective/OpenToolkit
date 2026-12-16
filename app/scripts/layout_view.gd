@@ -11,6 +11,7 @@ signal camera_changed(camera: Dictionary)
 signal translation_requested(delta: Vector3)
 signal transform_preview_requested(path: String, delta: Array)
 signal transform_committed(path: String, matrix: Array)
+signal duplicate_for_transform_requested(path: String, handle: int, position: Vector2)
 signal parent_picked(path: String, parent: String)
 signal parent_pick_ended
 var gizmo := TransformGizmo.new()
@@ -156,6 +157,13 @@ func _start_keyboard_transform(event: InputEvent) -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused is LineEdit or focused is TextEdit: return
 	var operation := -1
+	if event.shift_pressed and event.keycode == KEY_D:
+		if gizmo.path.is_empty(): return
+		grab_focus()
+		orbiting = false; dragging = false
+		duplicate_for_transform_requested.emit(gizmo.path, -2, get_local_mouse_position())
+		get_viewport().set_input_as_handled()
+		return
 	if event.shift_pressed and event.keycode == KEY_T: operation = TransformGizmo.KeyboardTransform.Kind.AIM
 	elif not event.shift_pressed:
 		operation = {KEY_G: TransformGizmo.KeyboardTransform.Kind.MOVE, KEY_R: TransformGizmo.KeyboardTransform.Kind.ROTATE,

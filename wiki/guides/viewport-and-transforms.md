@@ -30,6 +30,8 @@ All viewport transform shortcuts follow Blender conventions and are summarized r
 | `G` | Move (grab) selection |
 | `R` | Rotate selection |
 | `S` | Scale selection |
+| `Shift+D` | Duplicate selected object and immediately move the copy (Blender behavior) |
+| `Alt+drag` (gizmo) | Duplicate selected object and drag the copy along the clicked gizmo handle |
 | `X` / `Y` / `Z` (during transform) | Lock transform to the X, Y, or Z axis |
 | `Shift+T` | Aim the selected light toward the point under the cursor |
 | `Ctrl+T` | Place the selected object directly onto the surface under the cursor |

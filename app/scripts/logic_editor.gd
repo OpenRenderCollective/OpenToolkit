@@ -62,6 +62,8 @@ func _init() -> void:
 	graph.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	graph.right_disconnects = true
 	graph.show_arrange_button = false
+	graph.connection_lines_thickness = 3.0
+	graph.connection_lines_antialiased = true
 	for type in range(LogicNode.KINDS.size()):
 		graph.add_valid_connection_type(type, LogicNode.kind_type("any"))
 		graph.add_valid_connection_type(LogicNode.kind_type("any"), type)

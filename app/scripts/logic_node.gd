@@ -15,6 +15,14 @@ const COLORS := {
 	"float4": Color("c678dd"), "enum": Color("e5c07b"), "string": Color("d19a66"), "asset": Color("be8a5e"),
 	"hash": Color("abb2bf"), "prim": Color("ff9e64"), "number_or_vector": Color("7aa2f7"), "any": Color("dcdcdc"),
 	"unknown": Color("5c6370")}
+# Category titlebar tints: [header background, top accent border].
+const CATEGORY_COLORS := {
+	"Sense": [Color("1d3f47"), Color("56b6c2")],
+	"Constants": [Color("28344d"), Color("7aa2f7")],
+	"Transform": [Color("3f3522"), Color("e5c07b")],
+	"Act": [Color("47272d"), Color("e06c75")],
+}
+const DEFAULT_HEADER_COLORS := [Color("263445"), Color("5b738c")]
 
 var data: Dictionary = {}
 var input_ports: Array[String] = []   # input port index -> property name
@@ -41,15 +49,17 @@ static func port_type(port: Dictionary) -> int:
 func setup(node: Dictionary) -> void:
 	data = node
 	name = String(node.name)
-	title = String(node.get("label", node.name))
-	if String(node.get("label", "")) != String(node.name):
-		title += "  ·  " + String(node.name)
-	tooltip_text = String(node.get("description", ""))
+	var label_text := String(node.get("label", node.name))
+	var default_prim_name := label_text.to_lower().replace(" ", "_")
+	title = label_text
+	if String(node.name) != label_text and String(node.name).to_lower() != default_prim_name:
+		title += "  (" + String(node.name) + ")"
+	var desc := String(node.get("description", ""))
+	tooltip_text = ("%s\nNode: %s" % [desc, String(node.name)]).strip_edges()
 	if not node.get("known", true):
 		title = String(node.name) + "  (unknown component)"
 		tooltip_text = "%s is not in the catalogue: it is kept as it is but cannot be edited." % String(node.get("type", "A node without a type"))
-	if not node.get("loaded", true):
-		self_modulate = Color(1, 0.6, 0.6)
+	_apply_header_style(String(node.get("category", "")), bool(node.get("loaded", true)))
 	var position: Variant = node.get("position")
 	if position is Array and position.size() == 2:
 		position_offset = Vector2(position[0], position[1])
@@ -58,12 +68,15 @@ func setup(node: Dictionary) -> void:
 		var input: bool = port.io == "input" and not port.get("output_only", false)
 		var output: bool = port.io == "output" or port.get("output_only", false)
 		var line := HBoxContainer.new()
-		line.custom_minimum_size.y = 24
+		line.custom_minimum_size.y = 26
+		line.add_theme_constant_override("separation", 10)
 		var label := Label.new()
 		label.text = String(port.label if not String(port.get("label", "")).is_empty() else port.name)
 		label.tooltip_text = "%s\n%s (%s)" % [String(port.get("description", "")), String(port.name), String(port.get("kind", ""))]
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color", Color("edf4fa") if output and not input else Color("d4e0ec"))
 		if output and not input:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(label)
@@ -85,6 +98,37 @@ func setup(node: Dictionary) -> void:
 		note.tooltip_text = "Not in this component's schema: kept as it is, and the runtime ignores it."
 		note.modulate = Color(1, 1, 1, 0.5)
 		add_child(note)
+
+func _apply_header_style(category: String, loaded: bool) -> void:
+	var pair: Array = CATEGORY_COLORS.get(category, DEFAULT_HEADER_COLORS)
+	var bg: Color = pair[0]
+	var accent: Color = pair[1]
+	if not loaded:
+		bg = Color("4f2428")
+		accent = Color("e06c75")
+	var header := StyleBoxFlat.new()
+	header.bg_color = bg
+	header.border_color = Color("364759")
+	header.border_width_left = 1
+	header.border_width_right = 1
+	header.border_width_bottom = 1
+	header.border_width_top = 3
+	header.corner_radius_top_left = 6
+	header.corner_radius_top_right = 6
+	header.content_margin_left = 14
+	header.content_margin_right = 14
+	header.content_margin_top = 6
+	header.content_margin_bottom = 6
+	# Use the category accent color on the header border so node roles read at a glance.
+	header.border_color = accent.darkened(0.15)
+	var header_sel := header.duplicate()
+	header_sel.bg_color = bg.lightened(0.12)
+	header_sel.border_color = Color("70d9c0")
+	header_sel.border_width_left = 2
+	header_sel.border_width_right = 2
+	header_sel.border_width_top = 3
+	add_theme_stylebox_override("titlebar", header)
+	add_theme_stylebox_override("titlebar_selected", header_sel)
 
 func input_index(port: String) -> int:
 	return input_ports.find(port)
@@ -112,7 +156,7 @@ func _editor(port: Dictionary) -> Control:
 		var targets: Array = port.get("targets", [])
 		path.text = String(targets[0]) if not targets.is_empty() else ""
 		path.placeholder_text = "prim path"
-		path.custom_minimum_size.x = 150
+		path.custom_minimum_size.x = 170
 		path.tooltip_text = "A prim of this graph's replacement"
 		path.text_submitted.connect(func(text: String): value_changed.emit(name_, null if text.strip_edges().is_empty() else text.strip_edges()))
 		box.add_child(path)
@@ -164,7 +208,7 @@ func _editor(port: Dictionary) -> Control:
 		"string", "asset", "hash":
 			var line := LineEdit.new()
 			line.text = String(value) if value != null else ""
-			line.custom_minimum_size.x = 130
+			line.custom_minimum_size.x = 160
 			line.placeholder_text = {"asset": "file path", "hash": "0x…"}.get(kind, "")
 			line.text_submitted.connect(func(text: String): value_changed.emit(name_, text))
 			if completions.has(name_):

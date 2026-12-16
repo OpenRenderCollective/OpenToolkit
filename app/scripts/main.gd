@@ -315,11 +315,12 @@ func _build_ui() -> void:
 			renderer.send({"op": "camera", "camera": camera}))
 	viewport.translation_requested.connect(_translate)
 	viewport.transform_committed.connect(func(path: String, matrix: Array): _command({"op": "transform", "path": path, "world_matrix": matrix}))
+	viewport.duplicate_for_transform_requested.connect(_duplicate_and_transform)
 	viewport.transform_preview_requested.connect(func(path: String, delta: Array):
 		if renderer != null and renderer.is_ready:
 			renderer.send({"op": "preview_transform", "path": path, "delta": delta, "revision": state.revision}))
 	center_panel.add_child(viewport)
-	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+D: duplicate · Alt+drag gizmo: copy · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 260
 	center_right.add_child(right)
@@ -564,6 +565,16 @@ func _select(path: String) -> void:
 	inspector.project_directory = String(state.get("path", "")).get_base_dir()
 	inspector.show_selection(details)
 	viewport.gizmo.set_target(details)
+
+func _duplicate_and_transform(path: String, handle: int, position: Vector2) -> void:
+	var previous := selection
+	_command({"op": "duplicate", "path": path})
+	if selection.is_empty() or selection == previous:
+		return
+	if handle == -2:
+		viewport.gizmo.begin_modal(LayoutView.TransformGizmo.KeyboardTransform.Kind.MOVE, position)
+	else:
+		viewport.gizmo.begin(position, handle)
 
 func _begin_parent_pick(path: String) -> void:
 	if not viewport.parent_pick_path.is_empty():
