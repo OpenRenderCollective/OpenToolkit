@@ -172,8 +172,14 @@ func handle_input(event: InputEvent) -> bool:
 		var next := hit(event.position)
 		if hover != next: hover = next; view.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if begin(event.position, hit(event.position)):
-			view.grab_focus(); return true
+		var clicked := hit(event.position)
+		if clicked != -2:
+			if event.alt_pressed and view.duplicate_for_transform_requested.get_connections().size() > 0:
+				view.grab_focus()
+				view.duplicate_for_transform_requested.emit(path, clicked, event.position)
+				return true
+			if begin(event.position, clicked):
+				view.grab_focus(); return true
 	return false
 
 func draw() -> void:

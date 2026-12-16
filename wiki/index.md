@@ -12,7 +12,7 @@ OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.
 !!! warning "Not an NVIDIA product"
     OpenToolkit is an independent community project under [OpenRenderCollective](https://github.com/OpenRenderCollective) and is not affiliated with, endorsed by, or supported by NVIDIA. NVIDIA, RTX, and DLSS are trademarks of NVIDIA Corporation. Please report OpenToolkit bugs in [this repository's issue tracker](https://github.com/OpenRenderCollective/OpenToolkit/issues).
 
-![OpenToolkit workspace overview](assets/screenshots/workspace-overview.png)
+![OpenToolkit workspace overview](assets/screenshots/materials-inspector.png)
 
 ## Who this wiki is for
 

@@ -96,6 +96,36 @@ func run() -> void:
 	clipped = view._project_segment(eye - forward * 1000000, eye + forward * 1000000)
 	check(clipped.size() == 2 and clipped[0].is_finite() and clipped[1].is_finite(), "Clipping very large guides must not round the depth to zero")
 	check(view._project_segment(eye - forward, eye - forward * 2).is_empty(), "Guides entirely behind the camera must be clipped")
+	# Alt+drag gizmo handle requests a duplicate and drags the copy; Shift+D requests duplicate + modal move.
+	var dup_requests: Array = []
+	view.duplicate_for_transform_requested.connect(func(path: String, handle: int, pos: Vector2):
+		dup_requests.append([path, handle, pos])
+		view.gizmo.set_target({"path": path + "_copy", "world_transform": Gizmo.to_array(Transform3D.IDENTITY), "authoring": {"kind": "light", "editable": true}})
+		if handle == -2:
+			view.gizmo.begin_modal(Gizmo.KeyboardTransform.Kind.MOVE, pos)
+		else:
+			view.gizmo.begin(pos, handle))
+	target(); view.gizmo.set_mode(0); view.snap = false
+	var alt_start: Vector3 = Gizmo.AXES[0] * view.gizmo.extent() * 0.8
+	var alt_end: Vector3 = alt_start + Gizmo.AXES[0] * 1.5
+	var alt_down := InputEventMouseButton.new()
+	alt_down.button_index = MOUSE_BUTTON_LEFT; alt_down.pressed = true; alt_down.alt_pressed = true
+	alt_down.position = view._project(alt_start)
+	view._gui_input(alt_down)
+	check(dup_requests.size() == 1 and dup_requests[0][0] == "/Light" and dup_requests[0][1] == 0, "Alt+click on a gizmo handle must request duplicating into that handle drag")
+	motion(view._project(alt_end))
+	button(view._project(alt_end), false)
+	check(commits.back()[0] == "/Light_copy" and commits.back()[1].origin.is_equal_approx(Gizmo.AXES[0] * 1.5), "Alt+drag must commit the move onto the duplicated copy")
+	# Shift+D duplicates and starts modal move immediately (Blender behavior).
+	view.rendered_texture = null
+	target(); view.gizmo.set_mode(0)
+	var shift_d := InputEventKey.new()
+	shift_d.keycode = KEY_D; shift_d.pressed = true; shift_d.shift_pressed = true
+	view._input(shift_d)
+	check(dup_requests.size() == 2 and dup_requests[1][0] == "/Light" and dup_requests[1][1] == -2, "Shift+D must request duplicating into modal Move")
+	check(view.gizmo.active and view.gizmo.modal != null and view.gizmo.path == "/Light_copy", "Shift+D must start modal Move on the newly created copy")
+	view.gizmo.cancel()
+
 	view.queue_free(); await process_frame
 	print("Transform gizmo: %d failures" % failures)
 	quit(1 if failures else 0)

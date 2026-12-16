@@ -47,12 +47,38 @@ func _clear() -> void:
 	updating = false
 
 func _group(name: String, default_open := true) -> VBoxContainer:
+	var open_now: bool = groups.get(name, default_open)
+	var spacer := Control.new(); spacer.custom_minimum_size.y = 4; add_child(spacer)
 	var header := Button.new()
-	header.text = name; header.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	header.toggle_mode = true; header.button_pressed = groups.get(name, default_open)
+	header.text = ("▾  " if open_now else "▸  ") + name.to_upper()
+	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	header.toggle_mode = true; header.button_pressed = open_now
+	header.add_theme_font_size_override("font_size", 12)
+	var closed_box := StyleBoxFlat.new()
+	closed_box.bg_color = Color("363636")
+	closed_box.border_color = Color("4c4c4c")
+	closed_box.set_border_width_all(1)
+	closed_box.set_corner_radius_all(2)
+	closed_box.content_margin_left = 10; closed_box.content_margin_right = 10
+	closed_box.content_margin_top = 5; closed_box.content_margin_bottom = 5
+	var open_box := closed_box.duplicate()
+	open_box.bg_color = Color("202b33")
+	open_box.border_color = Color("2274a5")
+	open_box.border_width_left = 3
+	var hover_box := open_box.duplicate()
+	hover_box.bg_color = Color("2a3a46")
+	header.add_theme_stylebox_override("normal", closed_box)
+	header.add_theme_stylebox_override("pressed", open_box)
+	header.add_theme_stylebox_override("hover", hover_box)
+	header.add_theme_stylebox_override("hover_pressed", hover_box)
+	header.add_theme_color_override("font_color", Color("d8d8d8"))
+	header.add_theme_color_override("font_pressed_color", Color("ffffff"))
 	add_child(header)
-	var body := VBoxContainer.new(); body.visible = header.button_pressed; add_child(body)
-	header.toggled.connect(func(open: bool): groups[name] = open; body.visible = open)
+	var body := VBoxContainer.new(); body.visible = open_now; add_child(body)
+	header.toggled.connect(func(open: bool):
+		groups[name] = open
+		header.text = ("▾  " if open else "▸  ") + name.to_upper()
+		body.visible = open)
 	return body
 
 func show_selection(details: Dictionary) -> void:
@@ -224,17 +250,22 @@ static func _is_set(value: Variant) -> bool:
 	return value != null
 
 # One line per property: its label beside its value, keeping the panel short.
-func _inline_row(text: String, parent: Node, tooltip := "") -> HBoxContainer:
+func _inline_row(text: String, parent: Node, tooltip := "", expand_label := false) -> HBoxContainer:
 	var row := HBoxContainer.new(); parent.add_child(row)
 	var label := _label(text, row)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.clip_text = true; label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	# A fixed label column keeps every value aligned; long names end in "…" with the full name as a tooltip.
-	label.custom_minimum_size.x = 150
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if expand_label:
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		# A fixed label column keeps every value aligned; long names end in "…" with the full name as a tooltip.
+		label.custom_minimum_size.x = 135
+	label.add_theme_color_override("font_color", Color("a8a8a8"))
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.tooltip_text = text + ("\n" + tooltip if not tooltip.is_empty() else "")
 	var value := HBoxContainer.new()
-	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.size_flags_horizontal = Control.SIZE_SHRINK_END if expand_label else Control.SIZE_EXPAND_FILL
 	row.add_child(value)
 	return value
 
@@ -242,10 +273,19 @@ func _vector(path: String, property: String, value: Array, parent: Node) -> void
 	var row := _inline_row(property.capitalize() + (" (°)" if property == "rotation" else ""), parent)
 	var id := path + "|" + property
 	var spins: Array[SpinBox] = []
+	var axis_colors := [Color("f16c65"), Color("83d979"), Color("6da7ff")]
 	for i in range(3):
 		var spin := SpinBox.new(); spin.allow_greater = true; spin.allow_lesser = true
 		spin.step = 0.01; spin.value = value[i]; spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		spin.custom_minimum_size.x = 40; spin.tooltip_text = ["X", "Y", "Z"][i]
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("161616")
+		box.border_color = axis_colors[i].darkened(0.1)
+		box.border_width_left = 3
+		box.set_corner_radius_all(3)
+		box.content_margin_left = 6; box.content_margin_right = 4
+		box.content_margin_top = 3; box.content_margin_bottom = 3
+		spin.get_line_edit().add_theme_stylebox_override("normal", box)
 		row.add_child(spin); spins.append(spin)
 		_wire_spin(spin, id)
 	controls[id] = {"fields": spins, "request": {"op": "transform", "path": path}, "property": property}
@@ -295,8 +335,8 @@ func _commit_spin(id: String) -> void:
 # the last non-zero one. A value the authoring layer did not set comes back by a
 # reset, so nothing stays written.
 func _switch_row(field: Dictionary, parent: Node) -> CheckButton:
-	var row := _inline_row(field.switch.label, parent, field.switch.get("tooltip", ""))
-	var toggle := CheckButton.new(); toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := _inline_row(field.switch.label, parent, field.switch.get("tooltip", ""), true)
+	var toggle := CheckButton.new(); toggle.size_flags_horizontal = Control.SIZE_SHRINK_END
 	toggle.tooltip_text = field.switch.get("tooltip", "")
 	row.add_child(toggle)
 	# As wide as the other rows' reset button, to line the checkbox up with theirs.
@@ -325,8 +365,15 @@ func _set_switch(field: Dictionary, on: bool) -> void:
 func _field(field: Dictionary, parent: Node) -> void:
 	var id: String = field.path + "|" + field.property
 	var switch: CheckButton = _switch_row(field, parent) if field.has("switch") else null
-	var value_box := _inline_row(field.label, parent, field.get("tooltip", ""))
+	var is_bool: bool = field.control == "bool"
+	var value_box := _inline_row(field.label, parent, field.get("tooltip", ""), is_bool)
 	var reset := Button.new(); reset.text = "↺"; reset.tooltip_text = "Reset override in the active authoring layer"
+	var reset_box := StyleBoxFlat.new()
+	reset_box.bg_color = Color("343434"); reset_box.border_color = Color("4a4a4a")
+	reset_box.set_border_width_all(1); reset_box.set_corner_radius_all(2)
+	reset_box.content_margin_left = 5; reset_box.content_margin_right = 5
+	reset_box.content_margin_top = 3; reset_box.content_margin_bottom = 3
+	reset.add_theme_stylebox_override("normal", reset_box)
 	value_box.get_parent().add_child(reset)
 	reset.pressed.connect(func(): command_requested.emit({"op": "reset_authoring_property", "path": field.path, "property": field.property}))
 	var command := {"op": "set_authoring_property", "path": field.path, "property": field.property, "label": field.label}
@@ -378,7 +425,7 @@ func _field(field: Dictionary, parent: Node) -> void:
 			_wire_spin(number, id); widget = number
 	if widget.get_parent() == null:
 		value_box.add_child(widget)
-	widget.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	widget.size_flags_horizontal = Control.SIZE_SHRINK_END if is_bool else Control.SIZE_EXPAND_FILL
 	if field.has("tooltip"): widget.tooltip_text = field.tooltip
 	if field.property == "inputs:radius":
 		widget.tooltip_text = "Physical emitter radius in scene units, not illumination range. Keep the emitter outside surrounding geometry."
@@ -396,7 +443,10 @@ func _update_field(field: Dictionary, field_values: Dictionary) -> void:
 	var label: Label = controls[id].reset.get_parent().get_child(0)
 	var stronger: String = field.get("stronger_layer", "")
 	if stronger.is_empty():
-		label.remove_theme_color_override("font_color")
+		if field.get("overridden", false):
+			label.add_theme_color_override("font_color", Color("6db3ff"))
+		else:
+			label.add_theme_color_override("font_color", Color("a8a8a8"))
 		label.tooltip_text = field.label + ("\n" + field.tooltip if field.has("tooltip") else "")
 	else:
 		label.add_theme_color_override("font_color", Color("e8a45c"))

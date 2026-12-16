@@ -2,8 +2,6 @@
 
 **Game Link** connects your OpenToolkit project directly to a game's `rtx-remix/mods` directory so edits, Undo, and Redo hot-reload live inside the running game.
 
-![Link project to game dialog showing game folder picker, mod folder name, and hot reload behavior](../assets/screenshots/game-link.png)
-
 ## How to Link a Project
 
 1. Open or create a project in OpenToolkit.

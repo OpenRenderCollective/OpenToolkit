@@ -24,7 +24,7 @@ A single mod often spans multiple areas or lighting conditions captured from the
 
 The **LAYERS** panel shows `mod.usda` at the root and every sublayer composed under it:
 
-![Workspace showing multiple captures and nested mod sublayers](../assets/screenshots/workspace-overview.png)
+![Workspace showing multiple captures and nested mod sublayers](../assets/screenshots/materials-inspector.png)
 
 - **Active authoring layer:** The highlighted layer receives all new edits (transforms, material overrides, spawned lights, replacements, and logic graphs). Click any layer to switch the authoring target.
 - **New:** Create a new `.usda` sublayer nested under the currently selected layer (for example, `lighting_and_materials.usda`).
