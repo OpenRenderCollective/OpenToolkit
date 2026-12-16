@@ -27,10 +27,26 @@ var refresh_pending := false
 var placeholder: Texture2D
 
 func _ready() -> void:
-	custom_minimum_size.y = 170
-	var bar := HFlowContainer.new()
-	add_child(bar)
-	var title := Label.new(); title.text = "ASSET LIBRARY"; title.modulate = Color("a8a8a8"); title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; bar.add_child(title)
+	custom_minimum_size.y = 195
+	var header_bar := PanelContainer.new()
+	var hstyle := StyleBoxFlat.new()
+	hstyle.bg_color = Color("151515")
+	hstyle.border_color = Color("3a3a3a")
+	hstyle.border_width_bottom = 1
+	hstyle.corner_radius_top_left = 2; hstyle.corner_radius_top_right = 2
+	hstyle.content_margin_left = 8; hstyle.content_margin_right = 6
+	hstyle.content_margin_top = 5; hstyle.content_margin_bottom = 5
+	header_bar.add_theme_stylebox_override("panel", hstyle)
+	add_child(header_bar)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 5)
+	header_bar.add_child(bar)
+	var title := Label.new(); title.text = "ASSET LIBRARY"
+	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_color_override("font_color", Color("f0f0f0"))
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(title)
+	bar.add_child(VSeparator.new())
 	_button("New folder", func(): _name_dialog("New folder", "", func(value: String):
 		var created := catalog.create_folder(value, current_folder)
 		if not created.is_empty(): _navigate(created)), bar)
@@ -79,18 +95,7 @@ func _ready() -> void:
 	catalog.error.connect(func(text: String): message.emit(text))
 
 func _button(text: String, callback: Callable, parent: Node) -> Button:
-	var button := Button.new(); button.text = text; button.pressed.connect(callback)
-	var flat := StyleBoxEmpty.new()
-	flat.content_margin_left = 7; flat.content_margin_right = 7
-	flat.content_margin_top = 3; flat.content_margin_bottom = 3
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color("343434"); hover.set_corner_radius_all(3)
-	hover.content_margin_left = 7; hover.content_margin_right = 7
-	hover.content_margin_top = 3; hover.content_margin_bottom = 3
-	button.add_theme_stylebox_override("normal", flat)
-	button.add_theme_stylebox_override("disabled", flat)
-	button.add_theme_stylebox_override("hover", hover)
-	parent.add_child(button)
+	var button := Button.new(); button.text = text; button.pressed.connect(callback); parent.add_child(button)
 	return button
 
 func open_project(directory: String) -> void:

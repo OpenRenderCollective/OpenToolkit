@@ -111,16 +111,6 @@ func _button(text: String, action: Callable, parent: Node, tooltip := "") -> But
 	var button := Button.new()
 	button.text = text
 	button.tooltip_text = tooltip
-	var flat := StyleBoxEmpty.new()
-	flat.content_margin_left = 7; flat.content_margin_right = 7
-	flat.content_margin_top = 4; flat.content_margin_bottom = 4
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color("343434"); hover.set_corner_radius_all(3)
-	hover.content_margin_left = 7; hover.content_margin_right = 7
-	hover.content_margin_top = 4; hover.content_margin_bottom = 4
-	button.add_theme_stylebox_override("normal", flat)
-	button.add_theme_stylebox_override("disabled", flat)
-	button.add_theme_stylebox_override("hover", hover)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button

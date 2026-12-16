@@ -48,33 +48,36 @@ func _clear() -> void:
 
 func _group(name: String, default_open := true) -> VBoxContainer:
 	var open_now: bool = groups.get(name, default_open)
+	var spacer := Control.new(); spacer.custom_minimum_size.y = 4; add_child(spacer)
 	var header := Button.new()
-	header.text = ("▾  " if open_now else "▸  ") + name
+	header.text = ("▾  " if open_now else "▸  ") + name.to_upper()
 	header.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	header.toggle_mode = true; header.button_pressed = open_now
+	header.add_theme_font_size_override("font_size", 12)
 	var closed_box := StyleBoxFlat.new()
-	closed_box.bg_color = Color("2a2a2a")
-	closed_box.border_color = Color("4f4f4f")
-	closed_box.border_width_left = 3
-	closed_box.set_corner_radius_all(3)
-	closed_box.content_margin_left = 8; closed_box.content_margin_right = 8
+	closed_box.bg_color = Color("363636")
+	closed_box.border_color = Color("4c4c4c")
+	closed_box.set_border_width_all(1)
+	closed_box.set_corner_radius_all(2)
+	closed_box.content_margin_left = 10; closed_box.content_margin_right = 10
 	closed_box.content_margin_top = 5; closed_box.content_margin_bottom = 5
 	var open_box := closed_box.duplicate()
-	open_box.bg_color = Color("313131")
-	open_box.border_color = Color("378ef0")
+	open_box.bg_color = Color("202b33")
+	open_box.border_color = Color("2274a5")
+	open_box.border_width_left = 3
 	var hover_box := open_box.duplicate()
-	hover_box.bg_color = Color("3a3a3a")
+	hover_box.bg_color = Color("2a3a46")
 	header.add_theme_stylebox_override("normal", closed_box)
 	header.add_theme_stylebox_override("pressed", open_box)
 	header.add_theme_stylebox_override("hover", hover_box)
 	header.add_theme_stylebox_override("hover_pressed", hover_box)
-	header.add_theme_color_override("font_color", Color("dcdcdc"))
+	header.add_theme_color_override("font_color", Color("d8d8d8"))
 	header.add_theme_color_override("font_pressed_color", Color("ffffff"))
 	add_child(header)
 	var body := VBoxContainer.new(); body.visible = open_now; add_child(body)
 	header.toggled.connect(func(open: bool):
 		groups[name] = open
-		header.text = ("▾  " if open else "▸  ") + name
+		header.text = ("▾  " if open else "▸  ") + name.to_upper()
 		body.visible = open)
 	return body
 
@@ -257,7 +260,8 @@ func _inline_row(text: String, parent: Node, tooltip := "", expand_label := fals
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
 		# A fixed label column keeps every value aligned; long names end in "…" with the full name as a tooltip.
-		label.custom_minimum_size.x = 165
+		label.custom_minimum_size.x = 135
+	label.add_theme_color_override("font_color", Color("a8a8a8"))
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	label.tooltip_text = text + ("\n" + tooltip if not tooltip.is_empty() else "")
 	var value := HBoxContainer.new()
@@ -364,16 +368,12 @@ func _field(field: Dictionary, parent: Node) -> void:
 	var is_bool: bool = field.control == "bool"
 	var value_box := _inline_row(field.label, parent, field.get("tooltip", ""), is_bool)
 	var reset := Button.new(); reset.text = "↺"; reset.tooltip_text = "Reset override in the active authoring layer"
-	var reset_flat := StyleBoxEmpty.new()
-	reset_flat.content_margin_left = 5; reset_flat.content_margin_right = 5
-	reset_flat.content_margin_top = 2; reset_flat.content_margin_bottom = 2
-	var reset_hover := StyleBoxFlat.new()
-	reset_hover.bg_color = Color("343434"); reset_hover.set_corner_radius_all(3)
-	reset_hover.content_margin_left = 5; reset_hover.content_margin_right = 5
-	reset_hover.content_margin_top = 2; reset_hover.content_margin_bottom = 2
-	reset.add_theme_stylebox_override("normal", reset_flat)
-	reset.add_theme_stylebox_override("disabled", reset_flat)
-	reset.add_theme_stylebox_override("hover", reset_hover)
+	var reset_box := StyleBoxFlat.new()
+	reset_box.bg_color = Color("343434"); reset_box.border_color = Color("4a4a4a")
+	reset_box.set_border_width_all(1); reset_box.set_corner_radius_all(2)
+	reset_box.content_margin_left = 5; reset_box.content_margin_right = 5
+	reset_box.content_margin_top = 3; reset_box.content_margin_bottom = 3
+	reset.add_theme_stylebox_override("normal", reset_box)
 	value_box.get_parent().add_child(reset)
 	reset.pressed.connect(func(): command_requested.emit({"op": "reset_authoring_property", "path": field.path, "property": field.property}))
 	var command := {"op": "set_authoring_property", "path": field.path, "property": field.property, "label": field.label}
@@ -446,7 +446,7 @@ func _update_field(field: Dictionary, field_values: Dictionary) -> void:
 		if field.get("overridden", false):
 			label.add_theme_color_override("font_color", Color("6db3ff"))
 		else:
-			label.remove_theme_color_override("font_color")
+			label.add_theme_color_override("font_color", Color("a8a8a8"))
 		label.tooltip_text = field.label + ("\n" + field.tooltip if field.has("tooltip") else "")
 	else:
 		label.add_theme_color_override("font_color", Color("e8a45c"))

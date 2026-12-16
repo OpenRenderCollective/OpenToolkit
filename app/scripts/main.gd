@@ -133,25 +133,31 @@ func _button(text: String, action: Callable, parent: Node) -> Button:
 	return button
 
 func _flat_button(text: String, action: Callable, parent: Node) -> Button:
-	var button := _button(text, action, parent)
-	_make_flat(button)
-	return button
+	return _button(text, action, parent)
 
-func _make_flat(button: BaseButton) -> void:
-	var normal := StyleBoxEmpty.new()
-	normal.content_margin_left = 7; normal.content_margin_right = 7
-	normal.content_margin_top = 4; normal.content_margin_bottom = 4
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color("343434")
-	hover.set_corner_radius_all(3)
-	hover.content_margin_left = 7; hover.content_margin_right = 7
-	hover.content_margin_top = 4; hover.content_margin_bottom = 4
-	var pressed := hover.duplicate(); pressed.bg_color = Color("1f67bd")
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("disabled", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", pressed)
-	button.add_theme_stylebox_override("hover_pressed", pressed)
+func _make_flat(_button: BaseButton) -> void:
+	pass
+
+func _panel_header(title: String, parent: Node) -> HBoxContainer:
+	# DxO-style jet-black header strip (#151515) sitting over mid-dark panels (#2c2c2c).
+	var bar := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("151515")
+	style.border_color = Color("3a3a3a")
+	style.border_width_bottom = 1
+	style.corner_radius_top_left = 2; style.corner_radius_top_right = 2
+	style.content_margin_left = 8; style.content_margin_right = 6
+	style.content_margin_top = 5; style.content_margin_bottom = 5
+	bar.add_theme_stylebox_override("panel", style)
+	parent.add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	bar.add_child(row)
+	var lbl := _label(title, row, 12)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_color_override("font_color", Color("f0f0f0"))
+	return row
 
 func _label(text: String, parent: Node, font_size := 13) -> Label:
 	var label := Label.new()
@@ -230,20 +236,20 @@ func _build_ui() -> void:
 	var save_btn := _button("Save", _save_from_ui, header)
 	var package_btn := _button("Package mod", _choose_package, header)
 	var primary_box := StyleBoxFlat.new()
-	primary_box.bg_color = Color("2680eb")
-	primary_box.border_color = Color("3d94f5")
+	primary_box.bg_color = Color("2274a5")
+	primary_box.border_color = Color("3694cc")
 	primary_box.set_border_width_all(1)
-	primary_box.set_corner_radius_all(4)
+	primary_box.set_corner_radius_all(2)
 	primary_box.content_margin_left = 12; primary_box.content_margin_right = 12
 	primary_box.content_margin_top = 4; primary_box.content_margin_bottom = 4
-	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("378ef0"); primary_hover.border_color = Color("5ca6fa")
+	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("2b8bc4"); primary_hover.border_color = Color("4ea8de")
 	save_btn.add_theme_stylebox_override("normal", primary_box)
 	save_btn.add_theme_stylebox_override("hover", primary_hover)
 	save_btn.add_theme_color_override("font_color", Color("ffffff"))
 	var secondary_accent := primary_box.duplicate()
-	secondary_accent.bg_color = Color("233852"); secondary_accent.border_color = Color("378ef0")
+	secondary_accent.bg_color = Color("274559"); secondary_accent.border_color = Color("2b8bc4")
 	var secondary_hover := secondary_accent.duplicate()
-	secondary_hover.bg_color = Color("2c4769"); secondary_hover.border_color = Color("5ca6fa")
+	secondary_hover.bg_color = Color("315873"); secondary_hover.border_color = Color("4ea8de")
 	package_btn.add_theme_stylebox_override("normal", secondary_accent)
 	package_btn.add_theme_stylebox_override("hover", secondary_hover)
 	package_btn.add_theme_color_override("font_color", Color("e6f1ff"))
@@ -297,7 +303,7 @@ func _build_ui() -> void:
 	authoring_area.add_child(workspace)
 	# Captures, Scene and Layers, each resizable by dragging the bars between them.
 	var left_split := VSplitContainer.new()
-	left_split.custom_minimum_size.x = 220
+	left_split.custom_minimum_size.x = 225
 	workspace.add_child(left_split)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.y = 96
@@ -313,12 +319,8 @@ func _build_ui() -> void:
 	layer_box.custom_minimum_size.y = 96
 	lower_split.add_child(layer_box)
 	_restore_splits({"captures": left_split, "layers": lower_split})
-	var capture_tools := HBoxContainer.new()
-	left.add_child(capture_tools)
-	var capture_heading := _label("CAPTURE", capture_tools, 12)
-	capture_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capture_heading.modulate = Color("a8a8a8")
-	capture_folder_button = _flat_button("Capture folder…", _choose_capture_folder, capture_tools)
+	var capture_tools := _panel_header("CAPTURE", left)
+	capture_folder_button = _button("Folder…", _choose_capture_folder, capture_tools)
 	capture_folder_button.tooltip_text = "Choose the folder whose captures are listed, such as a game's rtx-remix/captures."
 	capture_folder_button.disabled = true
 	capture_folder_label = _label("", left, 11)
@@ -335,7 +337,7 @@ func _build_ui() -> void:
 			var entry: Dictionary = capture_list.get_item_metadata(index)
 			_change_capture(entry.id, not entry.get("attached", true)))
 	left.add_child(capture_list)
-	_label("SCENE", scene_box, 12).modulate = Color("a8a8a8")
+	_panel_header("SCENE", scene_box)
 	scene_filter = LineEdit.new()
 	scene_filter.placeholder_text = "Filter scene…"
 	scene_filter.clear_button_enabled = true
@@ -348,12 +350,8 @@ func _build_ui() -> void:
 	scene_box.add_child(tree)
 	# The mod layers, as the RTX Remix Toolkit's layer panel shows them: mod.usda and
 	# the sublayers it composes. The selected layer takes edits (the authoring layer).
-	var layer_tools := HBoxContainer.new()
-	layer_box.add_child(layer_tools)
-	var layers_heading := _label("LAYERS", layer_tools, 12)
-	layers_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layers_heading.modulate = Color("a8a8a8")
-	layer_new_button = _flat_button("New", _new_layer, layer_tools)
+	var layer_tools := _panel_header("LAYERS", layer_box)
+	layer_new_button = _button("New", _new_layer, layer_tools)
 	layer_new_button.tooltip_text = "Create a .usda layer under the selected layer"
 	layer_add_button = _flat_button("Add…", _add_layer, layer_tools)
 	layer_add_button.tooltip_text = "Add an existing .usda file under the selected layer"
@@ -396,8 +394,9 @@ func _build_ui() -> void:
 	view_bar_style.content_margin_top = 3; view_bar_style.content_margin_bottom = 3
 	view_bar.add_theme_stylebox_override("panel", view_bar_style)
 	center_panel.add_child(view_bar)
-	var view_tools := HBoxContainer.new()
-	view_tools.add_theme_constant_override("separation", 4)
+	var view_tools := HFlowContainer.new()
+	view_tools.add_theme_constant_override("h_separation", 4)
+	view_tools.add_theme_constant_override("v_separation", 4)
 	view_bar.add_child(view_tools)
 	render_toggle = CheckButton.new()
 	renderer_select = OptionButton.new()
@@ -452,12 +451,12 @@ func _build_ui() -> void:
 	center_panel.add_child(viewport)
 	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+D: duplicate · Alt+drag gizmo: copy · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var right_card := PanelContainer.new()
-	right_card.custom_minimum_size.x = 300
+	right_card.custom_minimum_size.x = 390
+	right_card.clip_contents = true
 	center_right.add_child(right_card)
 	var right := VBoxContainer.new()
 	right_card.add_child(right)
-	var props_heading := _label("PROPERTIES", right, 12)
-	props_heading.modulate = Color("a8a8a8")
+	_panel_header("PROPERTIES", right)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
