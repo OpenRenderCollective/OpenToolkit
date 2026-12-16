@@ -79,7 +79,18 @@ func _ready() -> void:
 	catalog.error.connect(func(text: String): message.emit(text))
 
 func _button(text: String, callback: Callable, parent: Node) -> Button:
-	var button := Button.new(); button.text = text; button.pressed.connect(callback); parent.add_child(button)
+	var button := Button.new(); button.text = text; button.pressed.connect(callback)
+	var flat := StyleBoxEmpty.new()
+	flat.content_margin_left = 7; flat.content_margin_right = 7
+	flat.content_margin_top = 3; flat.content_margin_bottom = 3
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color("343434"); hover.set_corner_radius_all(3)
+	hover.content_margin_left = 7; hover.content_margin_right = 7
+	hover.content_margin_top = 3; hover.content_margin_bottom = 3
+	button.add_theme_stylebox_override("normal", flat)
+	button.add_theme_stylebox_override("disabled", flat)
+	button.add_theme_stylebox_override("hover", hover)
+	parent.add_child(button)
 	return button
 
 func open_project(directory: String) -> void:

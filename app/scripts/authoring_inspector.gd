@@ -269,10 +269,19 @@ func _vector(path: String, property: String, value: Array, parent: Node) -> void
 	var row := _inline_row(property.capitalize() + (" (°)" if property == "rotation" else ""), parent)
 	var id := path + "|" + property
 	var spins: Array[SpinBox] = []
+	var axis_colors := [Color("f16c65"), Color("83d979"), Color("6da7ff")]
 	for i in range(3):
 		var spin := SpinBox.new(); spin.allow_greater = true; spin.allow_lesser = true
 		spin.step = 0.01; spin.value = value[i]; spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		spin.custom_minimum_size.x = 40; spin.tooltip_text = ["X", "Y", "Z"][i]
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("161616")
+		box.border_color = axis_colors[i].darkened(0.1)
+		box.border_width_left = 3
+		box.set_corner_radius_all(3)
+		box.content_margin_left = 6; box.content_margin_right = 4
+		box.content_margin_top = 3; box.content_margin_bottom = 3
+		spin.get_line_edit().add_theme_stylebox_override("normal", box)
 		row.add_child(spin); spins.append(spin)
 		_wire_spin(spin, id)
 	controls[id] = {"fields": spins, "request": {"op": "transform", "path": path}, "property": property}
@@ -434,7 +443,10 @@ func _update_field(field: Dictionary, field_values: Dictionary) -> void:
 	var label: Label = controls[id].reset.get_parent().get_child(0)
 	var stronger: String = field.get("stronger_layer", "")
 	if stronger.is_empty():
-		label.remove_theme_color_override("font_color")
+		if field.get("overridden", false):
+			label.add_theme_color_override("font_color", Color("6db3ff"))
+		else:
+			label.remove_theme_color_override("font_color")
 		label.tooltip_text = field.label + ("\n" + field.tooltip if field.has("tooltip") else "")
 	else:
 		label.add_theme_color_override("font_color", Color("e8a45c"))

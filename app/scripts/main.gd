@@ -37,6 +37,9 @@ var document: Object
 var state: Dictionary = {}
 var selection := ""
 var tree: Tree
+var scene_filter: LineEdit
+var active_layer_status: Label
+var selection_status: Label
 var assets: Control
 var inspector: VBoxContainer
 var layer_tree: Tree
@@ -333,6 +336,11 @@ func _build_ui() -> void:
 			_change_capture(entry.id, not entry.get("attached", true)))
 	left.add_child(capture_list)
 	_label("SCENE", scene_box, 12).modulate = Color("a8a8a8")
+	scene_filter = LineEdit.new()
+	scene_filter.placeholder_text = "Filter scene…"
+	scene_filter.clear_button_enabled = true
+	scene_filter.text_changed.connect(func(_text: String): _refresh_tree())
+	scene_box.add_child(scene_filter)
 	tree = Tree.new()
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.hide_root = true
@@ -477,11 +485,32 @@ func _build_ui() -> void:
 		if library_selection == id and inspector.library_image != null:
 			inspector.library_image.texture = texture)
 	assets.asset_activated.connect(func(kind: String): _use_asset("replace_material" if kind == "material" else "add_mesh"))
+	var footer_bar := PanelContainer.new()
+	var footer_style := StyleBoxFlat.new()
+	footer_style.bg_color = Color("1d1d1d")
+	footer_style.border_color = Color("2e2e2e")
+	footer_style.set_border_width_all(1)
+	footer_style.set_corner_radius_all(3)
+	footer_style.content_margin_left = 6; footer_style.content_margin_right = 10
+	footer_style.content_margin_top = 2; footer_style.content_margin_bottom = 2
+	footer_bar.add_theme_stylebox_override("panel", footer_style)
+	column.add_child(footer_bar)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 10)
+	footer_bar.add_child(footer)
 	var output_toggle := Button.new()
 	output_toggle.text = "Show output"
 	output_toggle.toggle_mode = true
-	output_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(output_toggle)
+	_make_flat(output_toggle)
+	footer.add_child(output_toggle)
+	footer.add_child(VSeparator.new())
+	active_layer_status = _label("Layer: none", footer, 11)
+	active_layer_status.modulate = Color("7cb8ff")
+	footer.add_child(VSeparator.new())
+	selection_status = _label("No selection", footer, 11)
+	selection_status.modulate = Color("9a9a9a")
+	selection_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selection_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var output_panel := VBoxContainer.new()
 	output_panel.visible = false
 	column.add_child(output_panel)
@@ -606,24 +635,12 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 	refreshing = true
 	_refresh_captures()
 	project_label.text = String(state.get("path", "No project")).get_file() + (" •" if state.get("dirty", false) else "")
-	tree.clear()
-	var root := tree.create_item()
-	var entries := {"/": root}
-	for prim in state.get("prims", []):
-		var parent: String = String(prim.path).get_base_dir()
-		var item := tree.create_item(entries.get(parent, root))
-		item.set_text(0, prim.name + ("  [" + prim.type + "]" if not String(prim.type).is_empty() else ""))
-		item.set_metadata(0, prim.path)
-		item.set_tooltip_text(0, prim.path)
-		if not prim.visible:
-			item.set_custom_color(0, Color("74818e"))
-		entries[prim.path] = item
-		if prim.path == selection:
-			item.select(0)
+	var valid_paths := _refresh_tree()
 	# Inactive USD prims can still resolve by path, but are absent from the tree.
-	if not selection.is_empty() and not entries.has(selection):
+	if not selection.is_empty() and not valid_paths.has(selection):
 		selection = ""; library_selection = ""
 	_refresh_layers()
+	_update_status_strip()
 	refreshing = false
 	logic_editor.document_changed(state)
 	_refresh_assets()
@@ -676,6 +693,52 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 		if not lights_only:
 			for warning in state.get("warnings", []) + last_scene.get("warnings", []): _log(warning)
 
+func _refresh_tree() -> Dictionary:
+	var was_refreshing := refreshing
+	refreshing = true
+	tree.clear()
+	var root := tree.create_item()
+	var entries := {"/": root}
+	var all_paths := {}
+	var query := scene_filter.text.strip_edges().to_lower() if scene_filter != null else ""
+	var prims: Array = state.get("prims", [])
+	var keep := {}
+	if not query.is_empty():
+		for prim in prims:
+			var hay := ("%s %s %s" % [prim.name, prim.type, prim.path]).to_lower()
+			if hay.contains(query):
+				var cur := String(prim.path)
+				while not cur.is_empty() and cur != "/":
+					keep[cur] = true
+					cur = cur.get_base_dir()
+	for prim in prims:
+		all_paths[prim.path] = true
+		if not query.is_empty() and not keep.has(prim.path):
+			continue
+		var parent: String = String(prim.path).get_base_dir()
+		var item := tree.create_item(entries.get(parent, root))
+		item.set_text(0, prim.name + ("  [" + prim.type + "]" if not String(prim.type).is_empty() else ""))
+		item.set_metadata(0, prim.path)
+		item.set_tooltip_text(0, prim.path)
+		if not prim.visible:
+			item.set_custom_color(0, Color("74818e"))
+		entries[prim.path] = item
+		if prim.path == selection:
+			item.select(0)
+	refreshing = was_refreshing
+	return all_paths
+
+func _update_status_strip() -> void:
+	if active_layer_status != null:
+		var layer_name := ""
+		for layer in state.get("layers", []):
+			if layer.get("editable", false) and layer.get("selected", false):
+				layer_name = String(layer.get("name", ""))
+				break
+		active_layer_status.text = "Layer: " + (layer_name if not layer_name.is_empty() else "none")
+	if selection_status != null:
+		selection_status.text = selection if not selection.is_empty() else "No selection"
+
 func _tree_selected() -> void:
 	if refreshing:
 		return
@@ -694,6 +757,7 @@ func _select(path: String) -> void:
 	inspector.project_directory = String(state.get("path", "")).get_base_dir()
 	inspector.show_selection(details)
 	viewport.gizmo.set_target(details)
+	_update_status_strip()
 
 func _duplicate_and_transform(path: String, handle: int, position: Vector2) -> void:
 	var previous := selection
@@ -832,7 +896,7 @@ func _refresh_layers() -> void:
 		items[layer.id] = item
 		if layer.selected:
 			item.select(0)
-			item.set_custom_color(0, Color("70d9c0"))
+			item.set_custom_color(0, Color("a8d1ff"))
 			selected_layer = layer
 	var open: bool = state.get("open", false)
 	layer_new_button.disabled = not open or selected_layer.is_empty()
