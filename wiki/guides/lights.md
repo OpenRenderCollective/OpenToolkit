@@ -33,7 +33,7 @@ Every light except Dome lights exposes two volumetric controls in the **Light** 
 
 Both controls write a single USD attribute, `inputs:volumetric_radiance_scale` (`float`), written only when changed from default. It works on both newly added lights and captured lights overridden by your mod.
 
-<details>
+<details markdown="1">
 <summary>Technical details: runtime support for volumetric_radiance_scale and gobos</summary>
 
 - **Volumetric fog/haze:** Supported by stock RTX Remix (since its 03/2025 update) and Remix Plus on Sphere, Rect, Disk, Cylinder, and Distant lights (not Dome lights). Remix Plus's NUMOS sky haze uses it on all of those except Distant lights (since NUMOS has its own sun). The viewport sends it to both runtimes; OpenRemix applies it in the viewport, though it does not yet read it from packaged mods.

@@ -1,6 +1,6 @@
 # Install and Build
 
-OpenToolkit runs on both **Windows** and **Linux**. Until prebuilt release archives are published on GitHub Releases, you build and launch it with a single Python script: `scripts/bootstrap.py`.
+OpenToolkit runs on both **Windows** and **Linux**. Until prebuilt release archives are published on GitHub Releases, you build and launch it with one Python script: `scripts/bootstrap.py`.
 
 ## First launch: the Welcome screen
 
@@ -8,20 +8,36 @@ When OpenToolkit starts, it opens the Welcome screen where you can reopen a rece
 
 ![OpenToolkit welcome screen](../assets/screenshots/welcome-screen.png)
 
-## Quick build (OpenRemix / native)
+## Requirements
 
-Clone the repository and run the bootstrap steps:
+- An x86_64 PC running Windows or Linux, with a GPU and driver that support Vulkan.
+- Python 3 (with `venv`) and Git.
+- A C++ compiler: Clang on Linux; on Windows, `clang-cl` from a Visual Studio developer prompt.
+- `bootstrap.py` installs CMake, Ninja, SCons, and Meson into `.work/` itself.
+- For the Remix Plus viewport on Linux: Wine with a working Vulkan driver, and an xwin Windows SDK (see below).
+
+## Quick build (OpenRemix viewport)
+
+Clone the repository:
 
 ```sh
 git clone https://github.com/OpenRenderCollective/OpenToolkit.git
 cd OpenToolkit
+```
+
+Then build and launch (same steps on Windows and Linux):
+
+```sh
 python scripts/bootstrap.py deps
 python scripts/bootstrap.py godot
 python scripts/bootstrap.py editor
+python scripts/bootstrap.py openremix
 python scripts/bootstrap.py run
 ```
 
-Each step is cached inside `.work/` and `build/`, so subsequent rebuilds after code updates only need:
+On Linux, `python scripts/bootstrap.py remix` also builds the stock RTX Remix runtime (with OpenToolkit's viewport patch) for the **Remix** renderer. Running `bootstrap.py` with no step builds everything and runs the tests; it is Linux only, because the stock runtime step is.
+
+Each step is cached inside `.work/` and `build/`, so after a code update you usually only need:
 
 ```sh
 python scripts/bootstrap.py editor
@@ -48,13 +64,14 @@ You can skip the Welcome screen and open a project directly:
 python scripts/bootstrap.py run -- --project=/path/to/mod_project.usda
 ```
 
-<details>
+<details markdown="1">
 <summary>Technical details: dependencies, portable packaging, and CMake build</summary>
 
 - `bootstrap.py deps` fetches and builds OpenUSD and the C++ dependencies pinned in `dependencies.lock.json`.
 - `bootstrap.py godot` builds the custom Godot 4 editor with the external Vulkan frame patch (`patches/godot-external-frame.patch`).
 - `bootstrap.py editor` compiles the native GDExtension (`app/bin/libremix_editor.so` on Linux or `.dll` on Windows) and the native renderer worker.
-- Portable archives can be assembled with `scripts/package_portable.py` (note: the portable package does not include the Windows Remix Plus worker on Linux).
+- `bootstrap.py openremix` builds the OpenRemix runtime used by the OpenRemix viewport.
+- `bootstrap.py portable` assembles a portable archive (Linux x86_64 only; it does not include the Windows Remix Plus worker).
 - For manual CMake/clang-cl flags and developer builds, see [Building from source](../developers/building.md).
 
 </details>

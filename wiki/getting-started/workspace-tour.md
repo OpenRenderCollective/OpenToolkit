@@ -1,6 +1,6 @@
 # Workspace Tour
 
-OpenToolkit's interface is organized into six resizable panels around the central 3D viewport and Logic graph canvas.
+OpenToolkit's interface is organized into six resizable panels around the central 3D viewport and Logic graph canvas. (The title bar currently still reads **REMIX STUDIO**, the editor's working name.)
 
 ![OpenToolkit workspace overview with all panels](../assets/screenshots/workspace-overview.png)
 

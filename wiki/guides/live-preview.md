@@ -21,11 +21,11 @@ Settings configured here are saved per computer across projects:
 - **Viewport resolution:** Pick a preset resolution (default `960 x 540`) or set custom **Width x height (pixels)**. Changing resolution restarts the viewport worker cleanly.
 - Additional GPU options populate automatically once the active renderer starts.
 
-<details>
+<details markdown="1">
 <summary>Technical details: Remix Plus capability probing and worker architecture</summary>
 
 - When built with Remix Plus API headers (`REMIX_PLUS_INCLUDE_DIR`), the Remix renderer runs the `remix-renderer-plus` worker.
-- On startup, the worker queries the runtime for supported material structs using `remixapi_QueryStructSupport` (falling back to named `remixapi_Get*Version` exports on older Remix Plus builds) and sends only structs the runtime reports supporting.
+- On startup, the worker asks the runtime which material structs it reads, using `remixapi_QueryStructSupport`, and never sends a struct it answers 0 for. Older Remix Plus builds without that call are asked through the named `remixapi_Get*Version` exports; there the sprite sheet and texture transform structs, which have no version export, are sent unchecked.
 - Any runtime option not recognized by the active runtime build is logged and skipped rather than halting render settings.
 - Sprite sheet (emission-only animation) and texture transform structs are sent for both opaque and translucent materials; other material extensions are sent for opaque materials.
 - If the runtime supports `remixapi_MaterialInfoOpenPbrEXT`, the worker sets `rtx.opaqueMaterial.energyConservingBsdf.mode = 2` ("All opaque materials") so the preview matches Remix Plus's default shading.

@@ -29,7 +29,7 @@ What `bootstrap.py remix-plus` does:
 - **Swapchain format:** Runtimes presenting in an sRGB swapchain format other than `R8G8B8A8_SRGB` will appear darker than expected (logged by the frame-relay layer). Remix Plus presents in `R8G8B8A8_UNORM`, which copies accurately as-is.
 - **Portable package:** The Linux portable archive (`scripts/package_portable.py`) does not bundle the Windows Remix Plus worker.
 
-<details>
+<details markdown="1">
 <summary>Technical details: Vulkan frame-relay layer (VK_LAYER_OPENTOOLKIT_frame_relay) and performance</summary>
 
 A native Linux worker hands Godot a Vulkan image and two semaphores as file descriptors over a Unix socket (`native/shared_frame.h`). A Windows process under Wine cannot export Linux file descriptors directly because Wine exposes Windows handles.

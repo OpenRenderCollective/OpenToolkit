@@ -21,15 +21,15 @@ Before running headless Godot tests on a fresh checkout, `bootstrap.py` imports 
 
 ## Headless Godot UI & GPU Smoke Tests
 
-`app/tests/` contains headless GDScript smoke tests covering authoring UI (`authoring_ui_smoke.gd`), Remix Logic UI (`logic_editor_test.gd`), gizmos, camera controls, layer panel, asset catalog, multiple captures, and OpenRemix.
+`bootstrap.py test` runs the C++ suites through `ctest`, then headless GDScript tests from `app/tests/` (ingestion, gizmos, keyboard transforms, camera controls, layer panel, asset catalog, render settings, Game Link, the Remix Logic editor, and more).
 
-For live GPU verification of the Remix Plus viewport and Linux Wine frame relay:
+GPU tests open a real window and need a working GPU:
 
 ```sh
 python scripts/bootstrap.py gpu-test
 ```
 
-This runs:
+This runs 14 UI and rendering smoke tests (authoring UI, light guides, placement, multiple captures, capture textures, and more), the OpenRemix smoke tests on Linux, and, when the Remix Plus worker and runtime are set up (`bootstrap.py remix-plus`), these two:
 
 - **`app/tests/remix_plus_viewport_smoke.gd`**: Confirms shared frames arrive in the viewport and that editing an Energy-Conserving BSDF input (fuzz) visibly changes the rendered image.
 - **`app/tests/remix_plus_handover_stress.gd`**: Exercises rapid per-frame material edits, bursts of edits, output resolution changes, and worker restarts in one continuous session.

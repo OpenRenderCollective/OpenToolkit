@@ -2,15 +2,18 @@
 
 ## Standard Bootstrap Build
 
-`scripts/bootstrap.py` orchestrates dependencies, the patched Godot 4 editor, and the native C++ extension:
+`scripts/bootstrap.py` builds the dependencies, the patched Godot 4 editor, the native C++ extension, and the OpenRemix runtime. On Linux, `bootstrap.py remix` also builds the stock RTX Remix runtime with OpenToolkit's viewport patch (Windows uses the upstream build instead). The usual order:
 
 ```sh
 python scripts/bootstrap.py deps
 python scripts/bootstrap.py godot
 python scripts/bootstrap.py editor
+python scripts/bootstrap.py openremix
 python scripts/bootstrap.py test
 python scripts/bootstrap.py run
 ```
+
+Running `bootstrap.py` with no step does every build step plus the tests; it is Linux only, because the stock runtime step is.
 
 ## Cross-Building the Remix Plus Worker on Linux
 
@@ -25,7 +28,7 @@ python scripts/bootstrap.py remix-plus --remix-plus-source /path/to/built/dxvk-r
 
 ### Manual `clang-cl` build
 
-<details>
+<details markdown="1">
 <summary>Manual cross-compile commands for remix-renderer-plus.exe and submission tests</summary>
 
 ```sh
@@ -49,10 +52,10 @@ CMake and `scripts/bootstrap.py` detect these automatically.
 
 ## Portable Packaging
 
-To assemble a portable distribution archive:
+To assemble a portable archive (Linux x86_64 only):
 
 ```sh
-python scripts/package_portable.py
+python scripts/bootstrap.py portable
 ```
 
-Note that on Linux, the portable package does not include the Windows Remix Plus worker.
+This runs `scripts/package_portable.py` with the OpenRemix paths filled in. The portable package does not include the Windows Remix Plus worker.

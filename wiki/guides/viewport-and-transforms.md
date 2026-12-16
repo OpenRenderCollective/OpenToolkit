@@ -18,7 +18,7 @@ Choose between two camera modes in the viewport toolbar:
 Select any mesh, instance, or light in the viewport or Scene tree to display its 3D transform gizmo:
 
 - **Move / Rotate selector:** Switches between the colored X/Y/Z translation arrows and rotation rings.
-- **Snap toggle:** Snaps translations to **1 unit** increments and rotations to **15 degree** steps.
+- **Snap toggle:** Snaps translations to **1 unit** increments, rotations to **15 degree** steps, and scaling to steps of **0.1**.
 - Dragging a gizmo streams live transform previews to the path-traced renderer when enabled, and commits a single undoable transaction on release. Press **`Esc`** during a drag to cancel.
 
 ## Keyboard Shortcuts

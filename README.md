@@ -16,7 +16,7 @@ OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.
 - **Ingest models and textures with drag-and-drop:** Import `.usd`, `.usda`, `.usdc`, `.gltf`, `.glb`, `.fbx`, and `.obj` models (preserving second UV sets `primvars:st1`) plus `.png`, `.jpg`, `.tga`, `.exr`, `.hdr`, and `.dds` textures into a searchable Asset Library with auto-generated thumbnails.
 - **Author full PBR and Remix Plus materials:** Edit AperturePBR Opaque and Translucent materials alongside Remix Plus extensions: Energy-Conserving BSDF (OpenPBR), clear coat, pearlescent tint, fuzz, dielectric specular, specular occlusion, texture transforms, emission-only sprite sheets, DLSS control masks, and all 25 Remix mesh categories.
 - **Design lighting with fog/haze and gobo controls:** Spawn Sphere, Spot, Rect, Disk, Cylinder, Distant, and Dome lights with live 3D guides, parent them to captured meshes, control volumetric fog/haze visibility (`inputs:volumetric_radiance_scale`), and author sphere-light gobos.
-- **Build Remix Logic graphs visually:** Edit OmniGraph logic networks in the built-in **Logic** tab with all 80 Remix Plus components, autocomplete for 1,785 runtime options and game values, inline value editors, frames, undo/redo, and live validation.
+- **Build Remix Logic graphs visually:** Edit OmniGraph logic networks in the built-in **Logic** tab with all 80 Remix Plus components, autocomplete for the runtime's 1,785 options and its game values, inline value editors, frames, undo/redo, and live validation.
 - **Live-link to a running game:** Link your project directly to a game's `rtx-remix/mods` folder so edits, undo, and redo hot-reload in game automatically without overwriting existing mods.
 
 ## Supported Runtimes
@@ -25,7 +25,7 @@ OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.
 | --- | --- | --- | --- |
 | **[Remix Plus](https://github.com/RemixProjGroup/dxvk-remix)** | Full (checked against `dev` `1ee4a2c`, API 1.12) | Windows & Linux (via Wine + Vulkan frame relay) | Automatic runtime capability probing (`QueryStructSupport`); Energy-Conserving BSDF / OpenPBR mode 2 by default |
 | **[OpenRemix](https://github.com/OpenRenderCollective/OpenRemix)** | Full | Windows & Linux (native) | Fast native preview without Wine |
-| **Stock RTX Remix** | Full (all 25 categories, AperturePBR, lights, Logic) | Windows | Inspector automatically dims fields unsupported by the active renderer while keeping them editable for the target game |
+| **Stock RTX Remix** | AperturePBR, lights, categories, and Logic graphs (Remix Plus-only material fields and Logic components such as Rtx Option Write and Game Value do nothing there) | Linux (patched runtime built by `bootstrap.py remix`) | Inspector dims fields the active renderer does not show while keeping them editable for the target game |
 
 ## Documentation & Wiki
 
@@ -40,12 +40,13 @@ Full guides with step-by-step screenshots for every panel and tool live in the *
 
 OpenToolkit ships a single Python bootstrap script (`scripts/bootstrap.py`) that fetches dependencies, builds the native OpenUSD extension, and launches the editor.
 
-### Standard build (OpenRemix / native)
+### Standard build (OpenRemix viewport, Windows and Linux)
 
 ```sh
 python scripts/bootstrap.py deps
 python scripts/bootstrap.py godot
 python scripts/bootstrap.py editor
+python scripts/bootstrap.py openremix
 python scripts/bootstrap.py run
 ```
 
@@ -57,7 +58,7 @@ python scripts/bootstrap.py remix-plus --remix-plus-source /path/to/built/dxvk-r
 python scripts/bootstrap.py run
 ```
 
-For full build requirements, Windows instructions, portable packaging (`scripts/package_portable.py`), and troubleshooting, see [Install & Build](wiki/getting-started/install-and-build.md) and [Building from Source](wiki/developers/building.md).
+For requirements, the stock RTX Remix runtime build, and portable packaging (`bootstrap.py portable`), see [Install & Build](wiki/getting-started/install-and-build.md) and [Building from Source](wiki/developers/building.md).
 
 ## Compatibility & Project Notes
 

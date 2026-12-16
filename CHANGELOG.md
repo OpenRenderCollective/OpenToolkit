@@ -71,6 +71,12 @@ Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix
   game value components) and 1785 options. Option names and game value keys complete from it; the validator checks
   option writes and game value keys against it.
 
+### Documentation
+
+- A documentation site (MkDocs Material, source in `wiki/`) with guides and screenshots for every panel, published to
+  GitHub Pages by `.github/workflows/pages.yml` (versioned with mike; pull requests run a strict build only). The
+  README is shorter and points into it.
+
 ### Other
 
 - Saving keeps a layer's CRLF line ends.

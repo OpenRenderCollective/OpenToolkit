@@ -18,7 +18,7 @@ The **Logic** tab beside the **Viewport** tab lets you visually create, wire, an
 OpenToolkit ships with the complete Remix Plus Logic catalogue (`app/logic/catalogue`, checked against Remix Plus `dev` `1ee4a2c`):
 
 - **80 `.ogn` components** (including Remix Plus's `Rtx Option Write` and `Game Value` components).
-- **1,785 runtime options and game value keys:** In an `Rtx Option` component, option names autocomplete from options matching that port's type (option writes omit read-only options the runtime refuses). In a `Game Value` component, keys autocomplete from the runtime's known game values.
+- **The runtime's 1,785 options and its game value keys:** In an `Rtx Option` component, option names autocomplete from options matching that port's type (option writes omit read-only options the runtime refuses). In a `Game Value` component, keys autocomplete from the runtime's known game values.
 
 ## Live Validation Panel
 
@@ -31,7 +31,7 @@ The diagnostic list beneath the graph canvas continuously validates your graph a
 
 Click any error in the validation list to jump straight to the offending node.
 
-<details>
+<details markdown="1">
 <summary>Technical details: Logic document ops and custom catalogues</summary>
 
 - All Logic edits go through native USD document ops (`logic_list`, `logic_describe`, `logic_validate`, `logic_create`, `logic_delete`, `logic_add_node`, `logic_remove_nodes`, `logic_set_value`, `logic_connect`, `logic_disconnect`, `logic_move`, `logic_frame`, `logic_copy`, `logic_paste`, `logic_duplicate`) that emit `scene_update: "logic"`, so logic edits never trigger unnecessary viewport redraws.

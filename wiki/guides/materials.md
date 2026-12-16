@@ -36,7 +36,7 @@ The table below lists every Remix Plus feature OpenToolkit authors (checked agai
 | **SCCR displacement in world units** | `inputs:displace_in`, `inputs:displace_out` | Shown | Under `rtx.displacement.enableWorldUnitDepth`, interpreted as world units scaled by `rtx.displacement.referenceWorldUnitsPerUv` |
 | **Remix Flags** | Ignore Material, Preload Textures | In game only (dimmed in inspector) | Yes (stock RTX Remix and Remix Plus) |
 
-<details>
+<details markdown="1">
 <summary>Technical details: Energy-Conserving BSDF mode in the viewport</summary>
 
 When the Remix Plus runtime reports support for `remixapi_MaterialInfoOpenPbrEXT`, OpenToolkit's `remix-renderer-plus` worker sets `rtx.opaqueMaterial.energyConservingBsdf.mode` to `2` ("All opaque materials"), matching the runtime's default so every opaque material previews its OpenPBR inputs accurately. Note that if your game project's `rtx.conf` explicitly sets mode `0` (Legacy) or `1` (Opt-in only), materials staying on the legacy BSDF will look different in game than in the viewport.

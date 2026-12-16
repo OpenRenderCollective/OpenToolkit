@@ -27,7 +27,7 @@ Hover any category to see a tooltip explaining what it does in RTX Remix / Remix
 
 When you import a model (`.fbx`, `.gltf`, `.glb`, `.obj`) that contains a second UV channel, OpenToolkit writes it to `primvars:st1` (`texCoord2f[]`) on the USD mesh and preserves it through save and mod packaging. Captured and ingested USD meshes keep their existing `primvars:st1` as well.
 
-<details>
+<details markdown="1">
 <summary>Technical details: viewport vs in-game second UV set</summary>
 
 - In the Remix Plus viewport worker, `primvars:st1` is sent via `remixapi_MeshInfoSecondaryTexcoordEXT` whenever `remixapi_GetSecondaryTexcoordVersion` is `1` or higher.

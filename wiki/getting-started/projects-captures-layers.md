@@ -36,7 +36,7 @@ The **LAYERS** panel shows `mod.usda` at the root and every sublayer composed un
 - **Save:** Writes all dirty layers to disk. An unsaved project displays a `•` dot beside the project name in the header.
 - **Package mod:** Exports a self-contained mod folder (`mod.usda`, composed sublayers, and referenced assets) ready to drop into a game's `rtx-remix/mods/` directory or upload to Nexus / ModDB.
 
-<details>
+<details markdown="1">
 <summary>Technical details: CRLF line-ending preservation</summary>
 
 USD writes `.usda` text with LF line endings by default. When OpenToolkit opens a layer whose file on disk uses Windows CRLF line endings (such as layers written by NVIDIA's RTX Remix Toolkit on Windows), it saves that layer and its packaged copy back with CRLF so version-control diffs contain only your actual edits. New layers are written with LF.
