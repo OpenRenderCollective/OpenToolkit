@@ -155,27 +155,44 @@ func _build_ui() -> void:
 	_button("Recent projects", _show_welcome, header)
 	_button("New from capture", _new_capture, header)
 	_button("Open", _choose_open, header)
-	_button("Save", _save_from_ui, header)
-	_button("Package mod", _choose_package, header)
+	header.add_child(VSeparator.new())
+	var save_btn := _button("Save", _save_from_ui, header)
+	var package_btn := _button("Package mod", _choose_package, header)
+	var primary_box := StyleBoxFlat.new()
+	primary_box.bg_color = Color("1d4742")
+	primary_box.border_color = Color("4da895")
+	primary_box.set_border_width_all(1)
+	primary_box.set_corner_radius_all(4)
+	primary_box.content_margin_left = 10; primary_box.content_margin_right = 10
+	primary_box.content_margin_top = 4; primary_box.content_margin_bottom = 4
+	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("265c55"); primary_hover.border_color = Color("70d9c0")
+	for btn in [save_btn, package_btn]:
+		btn.add_theme_stylebox_override("normal", primary_box)
+		btn.add_theme_stylebox_override("hover", primary_hover)
 	var toolbar := HFlowContainer.new()
 	column.add_child(toolbar)
 	game_link_button = _button("Link to game…", _show_game_link, toolbar)
 	game_link_button.disabled = true
+	toolbar.add_child(VSeparator.new())
 	_button("Undo", func(): _command({"op": "undo"}), toolbar)
 	_button("Redo", func(): _command({"op": "redo"}), toolbar)
+	toolbar.add_child(VSeparator.new())
 	import_button = _button("Ingest asset", _choose_ingest, toolbar)
 	import_button.tooltip_text = "Choose assets, or drop model/image files into the window to ingest them."
 	_button("Cancel import", _cancel_import, toolbar)
+	toolbar.add_child(VSeparator.new())
 	_button("Add mesh", func(): _use_asset("add_mesh"), toolbar)
 	_button("Replace mesh", func(): _use_asset("replace_mesh"), toolbar)
 	_button("Replace material", func(): _use_asset("replace_material"), toolbar)
 	var lights := MenuButton.new()
-	lights.text = "Add light"
+	lights.text = "Add light ▾"
+	lights.flat = false
 	toolbar.add_child(lights)
 	var types := ["SphereLight", "SpotLight", "RectLight", "DiskLight", "CylinderLight", "DistantLight", "DomeLight"]
 	for type in types:
 		lights.get_popup().add_item(type.trim_suffix("Light"))
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
+	toolbar.add_child(VSeparator.new())
 	_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
 	_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
 	var authoring_area := VSplitContainer.new()
@@ -205,7 +222,9 @@ func _build_ui() -> void:
 	_restore_splits({"captures": left_split, "layers": lower_split})
 	var capture_tools := HBoxContainer.new()
 	left.add_child(capture_tools)
-	_label("CAPTURE", capture_tools, 12).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var capture_heading := _label("CAPTURE", capture_tools, 12)
+	capture_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	capture_heading.modulate = Color("8fa9bf")
 	capture_folder_button = _button("Capture folder…", _choose_capture_folder, capture_tools)
 	capture_folder_button.tooltip_text = "Choose the folder whose captures are listed, such as a game's rtx-remix/captures."
 	capture_folder_button.disabled = true
@@ -223,7 +242,7 @@ func _build_ui() -> void:
 			var entry: Dictionary = capture_list.get_item_metadata(index)
 			_change_capture(entry.id, not entry.get("attached", true)))
 	left.add_child(capture_list)
-	_label("SCENE", scene_box)
+	_label("SCENE", scene_box, 12).modulate = Color("8fa9bf")
 	tree = Tree.new()
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.hide_root = true
@@ -233,7 +252,9 @@ func _build_ui() -> void:
 	# the sublayers it composes. The selected layer takes edits (the authoring layer).
 	var layer_tools := HBoxContainer.new()
 	layer_box.add_child(layer_tools)
-	_label("LAYERS", layer_tools, 12).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var layers_heading := _label("LAYERS", layer_tools, 12)
+	layers_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layers_heading.modulate = Color("8fa9bf")
 	layer_new_button = _button("New", _new_layer, layer_tools)
 	layer_new_button.tooltip_text = "Create a .usda layer under the selected layer"
 	layer_add_button = _button("Add…", _add_layer, layer_tools)
@@ -269,9 +290,9 @@ func _build_ui() -> void:
 	center_tabs.add_child(logic_editor)
 	var view_tools := HFlowContainer.new()
 	center_panel.add_child(view_tools)
-	_label("Viewport", view_tools).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	render_toggle = CheckButton.new()
 	var renderer_label := Label.new(); renderer_label.text = "Renderer"
+	renderer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	view_tools.add_child(renderer_label)
 	renderer_select = OptionButton.new()
 	renderer_select.add_item("Remix"); renderer_select.add_item("OpenRemix")
@@ -321,20 +342,27 @@ func _build_ui() -> void:
 			renderer.send({"op": "preview_transform", "path": path, "delta": delta, "revision": state.revision}))
 	center_panel.add_child(viewport)
 	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+D: duplicate · Alt+drag gizmo: copy · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var right_card := PanelContainer.new()
+	right_card.custom_minimum_size.x = 300
+	center_right.add_child(right_card)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 260
-	center_right.add_child(right)
-	_label("PROPERTIES", right)
+	right_card.add_child(right)
+	var props_heading := _label("PROPERTIES", right, 12)
+	props_heading.modulate = Color("8fa9bf")
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
+	var inspector_margin := MarginContainer.new()
+	inspector_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspector_margin.add_theme_constant_override("margin_right", 6)
+	scroll.add_child(inspector_margin)
 	inspector = AuthoringInspector.new()
 	inspector.request = _request
 	inspector.parent_pick_requested.connect(_begin_parent_pick)
 	inspector.command_requested.connect(func(command: Dictionary): _command.call_deferred(command))
 	inspector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(inspector)
+	inspector_margin.add_child(inspector)
 	assets = AssetBrowser.new()
 	authoring_area.add_child(assets)
 	assets.message.connect(_log)

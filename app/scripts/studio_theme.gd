@@ -5,11 +5,14 @@ static func create() -> Theme:
 	skin.default_font_size = 13
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color("1b2530")
-	panel.set_corner_radius_all(3)
-	panel.content_margin_left = 6; panel.content_margin_right = 6
-	panel.content_margin_top = 3; panel.content_margin_bottom = 3
-	var hover := panel.duplicate(); hover.bg_color = Color("2c414e")
-	var active := panel.duplicate(); active.bg_color = Color("236354")
+	panel.border_color = Color("2a3a4b")
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(4)
+	panel.content_margin_left = 8; panel.content_margin_right = 8
+	panel.content_margin_top = 4; panel.content_margin_bottom = 4
+	var hover := panel.duplicate(); hover.bg_color = Color("273948"); hover.border_color = Color("3f586e")
+	var active := panel.duplicate(); active.bg_color = Color("215a4e"); active.border_color = Color("4da895")
+	var disabled := panel.duplicate(); disabled.bg_color = Color("141b23"); disabled.border_color = Color("1e2833")
 	var focus := panel.duplicate(); focus.bg_color = Color.TRANSPARENT
 	focus.set_border_width_all(1); focus.border_color = Color("70d9c0")
 	for type in ["Button", "OptionButton", "MenuButton", "CheckButton", "CheckBox", "ColorPickerButton"]:
@@ -17,21 +20,111 @@ static func create() -> Theme:
 		skin.set_stylebox("hover", type, hover)
 		skin.set_stylebox("pressed", type, active)
 		skin.set_stylebox("hover_pressed", type, active)
-		skin.set_stylebox("disabled", type, panel)
+		skin.set_stylebox("disabled", type, disabled)
 		skin.set_stylebox("focus", type, focus)
 		skin.set_color("font_color", type, Color("deebf0"))
-	var field := panel.duplicate(); field.bg_color = Color("11151a")
+		skin.set_color("font_hover_color", type, Color("f2f8fb"))
+		skin.set_color("font_pressed_color", type, Color("f2f8fb"))
+		skin.set_color("font_disabled_color", type, Color("5c6e80"))
+	var field := panel.duplicate()
+	field.bg_color = Color("10151c")
+	field.border_color = Color("283645")
+	var field_focus := field.duplicate(); field_focus.border_color = Color("70d9c0")
 	for type in ["LineEdit", "SpinBox"]:
 		skin.set_stylebox("normal", type, field)
-		skin.set_stylebox("read_only", type, field)
-	skin.set_color("font_color", "Label", Color("c3d1df"))
+		skin.set_stylebox("read_only", type, disabled)
+		skin.set_stylebox("focus", type, field_focus)
+		skin.set_color("font_color", type, Color("e3edf5"))
+		skin.set_color("font_placeholder_color", type, Color("66788a"))
+	skin.set_color("font_color", "Label", Color("c8d6e4"))
 	for type in ["HBoxContainer", "VBoxContainer", "GridContainer", "HFlowContainer", "VFlowContainer"]:
 		for constant in ["separation", "h_separation", "v_separation"]:
-			skin.set_constant(constant, type, 4)
-	skin.set_constant("v_separation", "Tree", 2)
-	skin.set_constant("v_separation", "ItemList", 4)
+			skin.set_constant(constant, type, 5)
+	_style_panels_and_lists(skin)
 	_style_graph(skin)
 	return skin
+
+static func _style_panels_and_lists(skin: Theme) -> void:
+	# Elevated surface for dock cards, lists, and trees so panel boundaries read clearly.
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("131921")
+	surface.border_color = Color("253240")
+	surface.set_border_width_all(1)
+	surface.set_corner_radius_all(4)
+	surface.content_margin_left = 6; surface.content_margin_right = 6
+	surface.content_margin_top = 6; surface.content_margin_bottom = 6
+	skin.set_stylebox("panel", "PanelContainer", surface)
+
+	var list_panel := surface.duplicate()
+	list_panel.bg_color = Color("11171f")
+	list_panel.content_margin_left = 4; list_panel.content_margin_right = 4
+	list_panel.content_margin_top = 4; list_panel.content_margin_bottom = 4
+	var selected := StyleBoxFlat.new()
+	selected.bg_color = Color("1e4542")
+	selected.border_color = Color("5ec4ae")
+	selected.border_width_left = 2
+	selected.set_corner_radius_all(3)
+	var hovered := StyleBoxFlat.new()
+	hovered.bg_color = Color("1b2733")
+	hovered.set_corner_radius_all(3)
+
+	skin.set_stylebox("panel", "Tree", list_panel)
+	skin.set_stylebox("selected", "Tree", selected)
+	skin.set_stylebox("selected_focus", "Tree", selected)
+	skin.set_stylebox("hovered", "Tree", hovered)
+	skin.set_color("font_color", "Tree", Color("d2dfe9"))
+	skin.set_color("font_selected_color", "Tree", Color("f2faf8"))
+	skin.set_constant("v_separation", "Tree", 4)
+
+	skin.set_stylebox("panel", "ItemList", list_panel)
+	skin.set_stylebox("selected", "ItemList", selected)
+	skin.set_stylebox("selected_focus", "ItemList", selected)
+	skin.set_stylebox("hovered", "ItemList", hovered)
+	skin.set_color("font_color", "ItemList", Color("d2dfe9"))
+	skin.set_color("font_selected_color", "ItemList", Color("f2faf8"))
+	skin.set_constant("v_separation", "ItemList", 5)
+
+	# TabContainer / TabBar: clear active tab indicator matching the studio teal accent.
+	var tab_panel := StyleBoxFlat.new()
+	tab_panel.bg_color = Color("121820")
+	tab_panel.border_color = Color("253240")
+	tab_panel.set_border_width_all(1)
+	tab_panel.corner_radius_bottom_left = 4; tab_panel.corner_radius_bottom_right = 4
+	tab_panel.corner_radius_top_right = 4
+	tab_panel.content_margin_left = 6; tab_panel.content_margin_right = 6
+	tab_panel.content_margin_top = 6; tab_panel.content_margin_bottom = 6
+	var tab_active := StyleBoxFlat.new()
+	tab_active.bg_color = Color("1b2734")
+	tab_active.border_color = Color("70d9c0")
+	tab_active.border_width_top = 2
+	tab_active.corner_radius_top_left = 4; tab_active.corner_radius_top_right = 4
+	tab_active.content_margin_left = 14; tab_active.content_margin_right = 14
+	tab_active.content_margin_top = 6; tab_active.content_margin_bottom = 6
+	var tab_inactive := tab_active.duplicate()
+	tab_inactive.bg_color = Color("0f141b")
+	tab_inactive.border_width_top = 0
+	var tab_hover := tab_inactive.duplicate()
+	tab_hover.bg_color = Color("17212c")
+	for type in ["TabContainer", "TabBar"]:
+		skin.set_stylebox("panel", type, tab_panel)
+		skin.set_stylebox("tab_selected", type, tab_active)
+		skin.set_stylebox("tab_unselected", type, tab_inactive)
+		skin.set_stylebox("tab_hovered", type, tab_hover)
+		skin.set_color("font_selected_color", type, Color("f0f8f7"))
+		skin.set_color("font_unselected_color", type, Color("8a9eb2"))
+		skin.set_color("font_hovered_color", type, Color("d4e4f0"))
+
+	# Splitters & separators: subtle visible lines between docked regions and button groups.
+	var vsep := StyleBoxLine.new()
+	vsep.color = Color("2a3a4b"); vsep.thickness = 1; vsep.vertical = true
+	skin.set_stylebox("separator", "VSeparator", vsep)
+	skin.set_constant("separation", "VSeparator", 8)
+	var hsep := StyleBoxLine.new()
+	hsep.color = Color("253240"); hsep.thickness = 1
+	skin.set_stylebox("separator", "HSeparator", hsep)
+	skin.set_constant("separation", "HSeparator", 6)
+	skin.set_constant("separation", "HSplitContainer", 8)
+	skin.set_constant("separation", "VSplitContainer", 8)
 
 static func _style_graph(skin: Theme) -> void:
 	# GraphEdit canvas: dark calm backdrop with subtle grid and crisp selection box.
