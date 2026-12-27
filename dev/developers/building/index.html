@@ -1161,6 +1161,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Portable Packaging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linux
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1347,6 +1375,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Portable Packaging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Windows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Linux
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1410,7 +1466,16 @@ wine<span class="w"> </span>remix_plus_submission_tests.exe
 CMake and <code>scripts/bootstrap.py</code> detect these automatically.</p>
 </details>
 <h2 id="portable-packaging">Portable Packaging<a class="headerlink" href="#portable-packaging" title="Permanent link">&para;</a></h2>
-<p>To assemble a portable archive (Linux x86_64 only):</p>
+<h3 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link">&para;</a></h3>
+<p>From a Visual Studio x64 developer prompt, with the dependencies and Godot built:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/bootstrap.py<span class="w"> </span>editor<span class="w"> </span>--remix-plus-source<span class="w"> </span>&lt;dxvk-remix<span class="w"> </span>checkout&gt;
+python<span class="w"> </span>scripts/bootstrap.py<span class="w"> </span>portable
+python<span class="w"> </span>scripts/test_portable_windows.py<span class="w"> </span>--gpu
+</code></pre></div>
+<p>This writes <code>dist/OpenToolkit-windows-x86_64</code>, started with <code>OpenToolkit.cmd</code>. The checkout only supplies Remix Plus's API headers for the worker. The OpenRemix and Remix Plus runtimes are downloaded from the releases named in <code>runtimes.lock.json</code> and checked against their SHA-256: Remix Plus is pinned to a version, while OpenRemix publishes only a rolling nightly. <code>build-info.json</code> in the package records the exact versions. Without <code>--gpu</code>, the test needs no graphics card.</p>
+<p>The <strong>Build</strong> workflow (<code>.github/workflows/build.yml</code>) does the same on every push to <code>master</code> and every pull request, and uploads the package as an artifact.</p>
+<h3 id="linux">Linux<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h3>
+<p>To assemble a portable archive (x86_64):</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/bootstrap.py<span class="w"> </span>portable
 </code></pre></div>
 <p>This runs <code>scripts/package_portable.py</code> with the OpenRemix paths filled in. The portable package does not include the Windows Remix Plus worker.</p>

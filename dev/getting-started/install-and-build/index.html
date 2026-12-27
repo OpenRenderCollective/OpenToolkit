@@ -1410,7 +1410,7 @@ python<span class="w"> </span>scripts/bootstrap.py<span class="w"> </span>run
 <li><code>bootstrap.py godot</code> builds the custom Godot 4 editor with the external Vulkan frame patch (<code>patches/godot-external-frame.patch</code>).</li>
 <li><code>bootstrap.py editor</code> compiles the native GDExtension (<code>app/bin/libremix_editor.so</code> on Linux or <code>.dll</code> on Windows) and the native renderer worker.</li>
 <li><code>bootstrap.py openremix</code> builds the OpenRemix runtime used by the OpenRemix viewport.</li>
-<li><code>bootstrap.py portable</code> assembles a portable archive (Linux x86_64 only; it does not include the Windows Remix Plus worker).</li>
+<li><code>bootstrap.py portable</code> assembles a portable package: an archive on Linux (without the Windows Remix Plus worker), or a folder on Windows with prebuilt OpenRemix and Remix Plus runtimes. See <a href="../../developers/building/#portable-packaging">Portable packaging</a>.</li>
 <li>For manual CMake/clang-cl flags and developer builds, see <a href="../../developers/building/">Building from source</a>.</li>
 </ul>
 </details>
