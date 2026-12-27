@@ -18,6 +18,9 @@ The application builds against the following components; their source and notice
 
 Godot supplies the image codecs and BC compressors. Its full copyright file records their respective licenses. The project patches modify the corresponding upstream sources and retain the surrounding upstream notices.
 
+Portable Windows packages contain unmodified OpenRemix and Remix Plus release builds
+(`runtimes.lock.json`), each with the notices it was published with in its `runtime/` folder.
+
 Portable Linux packages retain component notices under `licenses/`, including Godot's
 bundled dependencies, OpenUSD, the Remix SDKs, and the GCC runtime libraries and
 runtime-library exception. Applied source patches are included there as well.

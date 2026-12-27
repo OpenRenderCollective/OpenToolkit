@@ -332,8 +332,9 @@ def main():
         parser.error("The Remix editor currently requires x86_64")
     tools()
     if args.target == "portable":
-        if WINDOWS:
-            parser.error("Portable packaging currently supports Linux x86_64")
+        if WINDOWS:  # With prebuilt runtimes (runtimes.lock.json).
+            run([sys.executable, ROOT / "scripts/package_windows.py"])
+            return
         if not (BIN / "patchelf").exists() and not shutil.which("patchelf"):
             run([BIN / "python", "-m", "pip", "install", "patchelf==0.17.2.4"])
         run([sys.executable, ROOT / "scripts/package_portable.py", "--openremix-source", args.openremix_source, "--openremix-library", args.openremix_library or openremix_library_path()])

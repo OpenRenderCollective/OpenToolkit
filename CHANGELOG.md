@@ -27,6 +27,12 @@ Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix
 - Animate Emission Only and the texture transform on glass and water too.
 - The thin-walled transmission and SCCR world-unit displacement tooltips describe what the runtime does.
 
+### Windows package
+
+- `bootstrap.py portable` works on Windows: a folder with the editor and prebuilt OpenRemix and Remix Plus runtimes,
+  also uploaded by the new Build workflow.
+- The Logic tab finds its components in a portable package; before, it looked for them in the build checkout.
+
 ### Remix Plus on Linux
 
 - The Linux editor shows Remix Plus in the viewport: it runs the Windows worker under Wine, and a Vulkan layer in

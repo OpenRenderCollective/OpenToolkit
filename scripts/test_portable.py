@@ -30,7 +30,7 @@ def main():
         expected, relative = line.split("  ", 1)
         with (bundle / relative).open("rb") as stream:
             assert hashlib.file_digest(stream, "sha256").hexdigest() == expected, relative
-    allowed = {"project.godot", "main.tscn", "remix_editor.gdextension", ".godot", "bin", "materials", "scripts", "shaders"}
+    allowed = {"project.godot", "main.tscn", "remix_editor.gdextension", ".godot", "bin", "logic", "materials", "scripts", "shaders"}
     assert {path.name for path in (bundle / "app").iterdir()} == allowed
     assert not (bundle / "data").exists(), "Package contains user settings/caches"
     for feature in (bundle / "runtime/remix").glob("libnvidia-ngx-*.so.*"):
