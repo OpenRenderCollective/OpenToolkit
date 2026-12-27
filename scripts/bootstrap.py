@@ -27,7 +27,10 @@ ENV["PATH"] = str(BIN) + os.pathsep + ENV["PATH"]
 
 def run(args, cwd=ROOT, **kwargs):
     print("+", " ".join(map(str, args)), flush=True)
-    subprocess.run(list(map(str, args)), cwd=cwd, env=ENV, check=True, **kwargs)
+    args = list(map(str, args))
+    # Windows looks a program up on this process's PATH, not on the one in env.
+    if WINDOWS: args[0] = shutil.which(args[0], path=ENV["PATH"]) or args[0]
+    subprocess.run(args, cwd=cwd, env=ENV, check=True, **kwargs)
 
 
 def tools():

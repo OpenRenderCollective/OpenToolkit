@@ -7,6 +7,13 @@ if(WIN32)
   # windows.h would otherwise define min/max macros that break std::min/std::max.
   add_compile_definitions(NOMINMAX)
 endif()
+if(MSVC)
+  # OpenUSD's DLLs use the dynamic C++ runtime, and pass C++ objects to ours.
+  # godot-cpp would otherwise cache the static one for every target. FORCE also
+  # repairs build folders where it already did.
+  set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "OpenUSD needs the dynamic C++ runtime" FORCE)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL" CACHE STRING "OpenUSD needs the dynamic C++ runtime" FORCE)
+endif()
 option(REMIX_EDITOR_GODOT "Build the Godot extension" ON)
 option(REMIX_EDITOR_TESTS "Build native workflow tests" ON)
 set(GODOT_CPP_DIR "${CMAKE_SOURCE_DIR}/.work/deps/godot-cpp" CACHE PATH "godot-cpp checkout")

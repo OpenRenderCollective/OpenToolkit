@@ -12,6 +12,12 @@ using editor::Json;
 namespace {
 void check(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
 std::string text(const fs::path& path) { std::ifstream input(path); return {std::istreambuf_iterator<char>(input), {}}; }
+// OpenUSD sees file times in whole seconds on Windows: a plain Reload() misses a
+// publication made within a second of the last one.
+void reload(const UsdStageRefPtr& stage) {
+  stage->Reload();
+  for (const auto& layer : stage->GetUsedLayers()) if (!layer->IsAnonymous()) layer->Reload(true);
+}
 }
 int main() {
   const auto directory = fs::temp_directory_path() / ("remix-inheritance-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -82,7 +88,7 @@ def "RootNode" { def "Looks" { def Material "mat_2222222222222222" {} } }
     fs::rename(base, base.parent_path() / "disabled.usda");
     fs::rename(mods / "c_later/mod.usda", mods / "c_later/disabled.usda");
     auto linked = doc.dispatch({{"op", "game_link"}, {"folder", mods.string()}, {"name", "light-test"}});
-    check(linked["target"] == (mods / "light-test").string(), "A conflict-free link must keep its requested name");
+    check(fs::path(linked["target"].get<std::string>()) == mods / "light-test", "A conflict-free link must keep its requested name");
     fs::rename(base.parent_path() / "disabled.usda", base);
     fs::rename(mods / "c_later/disabled.usda", mods / "c_later/mod.usda");
     linked = doc.dispatch({{"op", "game_sync"}});
@@ -119,10 +125,10 @@ def "RootNode" { def "Looks" { def Material "mat_2222222222222222" {} } }
       editor::layer_text(doc.stage()->GetEditTarget().GetLayer()) == authored, "Inheritance must leave installed mods and project edits untouched");
     auto again = doc.dispatch({{"op", "game_sync"}});
     check(again["target"] == target.string(), "Repeated sync must not keep changing link priority");
-    doc.dispatch({{"op", "delete"}, {"path", light}}); doc.dispatch({{"op", "game_sync"}}); stage->Reload();
+    doc.dispatch({{"op", "delete"}, {"path", light}}); doc.dispatch({{"op", "game_sync"}}); reload(stage);
     check(!stage->GetPrimAtPath(SdfPath(light)).IsActive() && stage->GetPrimAtPath(SdfPath(hash + "/BaseLight")),
       "Deleting a project light must retain the inherited light");
-    doc.undo(); doc.dispatch({{"op", "game_sync"}}); stage->Reload();
+    doc.undo(); doc.dispatch({{"op", "game_sync"}}); reload(stage);
     check(stage->GetPrimAtPath(SdfPath(light)).IsActive(), "Undo must restore the project light without changing the base");
     doc.save(); editor::Document reopened; reopened.open(project);
     check(reopened.dispatch({{"op", "game_link_status"}})["retained_mods"].size() == 1, "Retention status must persist across sessions");
