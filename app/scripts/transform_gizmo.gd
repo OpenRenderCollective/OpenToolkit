@@ -10,6 +10,7 @@ var world := Transform3D.IDENTITY
 var original := Transform3D.IDENTITY
 var radius := 0.0
 var light := false
+var effect := false # fire, smoke or steam: guided like a light, but never aimed
 var light_guide := LightGuide.new()
 var mode := 0
 var active := false
@@ -28,11 +29,12 @@ static func to_array(t: Transform3D) -> Array:
 
 func set_target(details: Dictionary) -> void:
 	cancel()
-	path = ""; radius = 0; light = false
+	path = ""; radius = 0; light = false; effect = false
 	if details.has("world_transform") and details.get("authoring", {}).get("editable", false):
 		path = details.path
 		world = from_array(details.world_transform)
-		light = details.authoring.kind == "light"
+		effect = details.authoring.kind == "effect"
+		light = details.authoring.kind == "light" or effect
 		if light:
 			light_guide.configure(details)
 			radius = light_guide.radius
@@ -46,7 +48,7 @@ func cancel() -> void:
 
 func begin_modal(operation: int, position: Vector2) -> bool:
 	if active or view.mouse_captured or path.is_empty() or not view._view_rect().has_point(position): return false
-	if operation == KeyboardTransform.Kind.AIM and not light: return false
+	if operation == KeyboardTransform.Kind.AIM and (not light or effect): return false
 	if absf(world.basis.determinant()) < 1e-12 or not view._project(world.origin).is_finite(): return false
 	original = world; axis = -1; active = true; hover = -2
 	modal = KeyboardTransform.new()

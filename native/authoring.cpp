@@ -136,6 +136,30 @@ Json fields_for(const UsdPrim& selected) {
       if (!category.openremix) field["runtimes"] = Json::array({"remix", "remix_plus"});
     }
   }
+  // OpenRemix's fire, smoke and steam (its docs/features/usd-mods.md).
+  if (is_flow_emitter(selected)) {
+    const auto openremix = [&](Json& field, const char* tooltip) -> Json& {
+      field["runtimes"] = Json::array({"openremix"});
+      field["tooltip"] = std::string(tooltip) + " OpenRemix only.";
+      return field;
+    };
+    const auto kind = read_value(selected.GetAttribute(TfToken("openremix:flow:kind")), "fire").get<std::string>();
+    auto& kinds = openremix(add("openremix:flow:kind", "Effect", "Fire, Smoke & Steam", "token", "fire"),
+      "Simulated as a fluid: it billows, drifts round things and is pushed by what moves through it.");
+    choices(kinds, {"fire", "smoke", "steam"}, {"Fire", "Smoke", "Steam"});
+    openremix(add("openremix:flow:enabled", "On", "Fire, Smoke & Steam", "bool", true, 0, 1, "bool"), "Off: it stays in the mod and does nothing.");
+    openremix(add("openremix:flow:radius", "Radius", "Fire, Smoke & Steam", "float", 10.f, 0.0001),
+      "How wide the burning spot is, or the opening the smoke leaves by, in scene units. Scaling the object scales it too.");
+    openremix(add("openremix:flow:strength", "Strength", "Fire, Smoke & Steam", "float", 1.f, 0, 4),
+      "How fiercely it burns, or how thick the smoke is.");
+    if (kind != "fire")
+      openremix(add("openremix:flow:shade", "Shade", "Fire, Smoke & Steam", "float", kind == "smoke" ? .3f : 1.f, 0, 1),
+        "0: black smoke; 1: white steam.");
+    openremix(add("openremix:flow:velocity", "Velocity", "Fire, Smoke & Steam", "float3", {0, 0, 0}, -1e6, 1e6, "vector"),
+      "How fast it leaves, in scene units a second along the object's own axes: a jet from a pipe. 0: it rises by its heat.");
+    openremix(add("openremix:flow:distance", "Works within (m)", "Fire, Smoke & Steam", "float", 40.f, 1, 1000),
+      "Metres from the camera. The 12 nearest effects work at once.");
+  }
   if (UsdLuxLightAPI(selected)) {
     // Captured lights keep their brightness in their colour (Remix captures author
     // values in the hundreds): an HDR colour, not 0..1.
@@ -757,7 +781,7 @@ Json fields_for(const UsdPrim& selected) {
 
 Json describe_authoring(const UsdPrim& prim, const SdfLayerHandle& edit_layer) {
   auto shader = shader_for(prim);
-  std::string kind = shader ? "material" : UsdLuxLightAPI(prim) ? "light" : UsdGeomMesh(prim) ? "mesh" : "object";
+  std::string kind = shader ? "material" : UsdLuxLightAPI(prim) ? "light" : is_flow_emitter(prim) ? "effect" : UsdGeomMesh(prim) ? "mesh" : "object";
   Json result{{"kind", kind}, {"type", prim.GetTypeName().GetString()}, {"fields", fields_for(prim)}, {"materials", Json::array()}};
   if (kind == "light") {
     auto cone = read_value(prim.GetAttribute(TfToken("inputs:shaping:cone:angle")), 180.f).get<double>();
@@ -774,7 +798,7 @@ Json describe_authoring(const UsdPrim& prim, const SdfLayerHandle& edit_layer) {
     add_material(prim, "Mesh");
     for (auto subset : UsdGeomSubset::GetGeomSubsets(mesh, UsdGeomTokens->face, TfToken("materialBind")))
       add_material(subset.GetPrim(), subset.GetPrim().GetName().GetString());
-  } else if (!shader && !UsdLuxLightAPI(prim)) {
+  } else if (!shader && !UsdLuxLightAPI(prim) && !is_flow_emitter(prim)) {
     for (auto child : prim.GetChildren()) if (child.IsA<UsdGeomMesh>()) add_material(child, child.GetName().GetString());
   }
   for (auto& field : result["fields"]) {

@@ -44,6 +44,14 @@ Step-by-step guides for every tool and panel in OpenToolkit.
 
     [Read guide](lights.md)
 
+-   **Fire, smoke and steam**
+
+    ---
+
+    Place simulated fluid effects on captured meshes, for games running OpenRemix.
+
+    [Read guide](fire-smoke-steam.md)
+
 -   **Remix Logic editor**
 
     ---

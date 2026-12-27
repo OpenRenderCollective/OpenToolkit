@@ -286,6 +286,16 @@ func _build_ui() -> void:
 	for type in types:
 		lights.get_popup().add_item(type.trim_suffix("Light"))
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
+	var effects := MenuButton.new()
+	effects.text = "Add effect ▾"
+	effects.tooltip_text = "Fire, smoke and steam, simulated as fluids. Shown by OpenRemix, in the viewport and in game."
+	effects.flat = false
+	_make_flat(effects)
+	toolbar.add_child(effects)
+	var effect_kinds := ["fire", "smoke", "steam"]
+	for kind in effect_kinds:
+		effects.get_popup().add_item(kind.capitalize())
+	effects.get_popup().id_pressed.connect(func(id: int): _spawn_effect(effect_kinds[id]))
 	toolbar.add_child(VSeparator.new())
 	_flat_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
 	var delete_btn := _flat_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
@@ -656,6 +666,7 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 			# thread. Share immutable geometry, but never mutate that dictionary.
 			last_scene = last_scene.duplicate()
 			last_scene["lights"] = changes.lights
+			last_scene["emitters"] = changes.get("emitters", [])
 			last_scene["revision"] = changes.revision
 			for warning in changes.get("warnings", []): _log(warning)
 		else:
@@ -685,7 +696,7 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 		restoring_view = false
 		if renderer.is_ready:
 			if lights_only:
-				renderer.send({"op": "lights", "lights": last_scene.lights, "revision": last_scene.revision, "geometry_revision": last_scene.geometry_revision})
+				renderer.send({"op": "lights", "lights": last_scene.lights, "emitters": last_scene.get("emitters", []), "revision": last_scene.revision, "geometry_revision": last_scene.geometry_revision})
 			else:
 				renderer.send({"op": "scene", "scene": last_scene})
 				renderer.send({"op": "camera", "camera": viewport.camera()})
@@ -786,11 +797,27 @@ func _spawn_light(type: String) -> void:
 	library_selection = ""
 	# With an object selected, the light becomes its child, at its origin and rotation.
 	# A selected light does not: spawning lights in a row would chain them.
-	if not selection.is_empty() and not _is_light(selection):
+	if not selection.is_empty() and not _is_light(selection) and not _is_effect(selection):
 		_command({"op": "add_light", "type": type, "parent": selection})
 		return
 	var pose: Transform3D = viewport.light_spawn_transform(type, defaults.properties)
 	_command({"op": "add_light", "type": type, "world_matrix": viewport.TransformGizmo.to_array(pose)})
+
+# As lights: a child of the selected object, else on the surface in view.
+func _spawn_effect(kind: String) -> void:
+	var defaults := _request({"op": "flow_emitter_defaults", "kind": kind})
+	if defaults.is_empty(): return
+	library_selection = ""
+	if not selection.is_empty() and not _is_light(selection) and not _is_effect(selection):
+		_command({"op": "add_flow_emitter", "kind": kind, "parent": selection})
+		return
+	var pose: Transform3D = viewport.effect_spawn_transform(defaults.properties)
+	_command({"op": "add_flow_emitter", "kind": kind, "world_matrix": viewport.TransformGizmo.to_array(pose)})
+
+func _is_effect(path: String) -> bool:
+	for emitter in last_scene.get("emitters", []):
+		if emitter.id == path or emitter.get("source_path", "") == path: return true
+	return false
 
 func _view_from_capture_camera() -> bool:
 	var cameras: Array = last_scene.get("cameras", [])

@@ -742,10 +742,10 @@ std::string Document::authored_asset(const std::string& path) const {
     bool reference = false;
     auto flag = prim.GetAttribute(TfToken("IsRemixRef"));
     if (flag) flag.Get(&reference);
-    if (spec && spec->GetSpecifier() == SdfSpecifierDef && (reference || UsdLuxLightAPI(prim) || prim.IsA<UsdGeomMesh>()))
+    if (spec && spec->GetSpecifier() == SdfSpecifierDef && (reference || UsdLuxLightAPI(prim) || is_flow_emitter(prim) || prim.IsA<UsdGeomMesh>()))
       return prim.GetPath().GetString();
   }
-  throw std::runtime_error("Choose a light or mesh authored in the active layer");
+  throw std::runtime_error("Choose a light, effect or mesh authored in the active layer");
 }
 
 std::string Document::display_path(const std::string& path, const std::string& context) const {
@@ -929,7 +929,7 @@ Json Document::mesh_replacement(const std::string& path) const {
   try { selected = SdfPath(authored_path(path)); } catch (const std::runtime_error&) { selected = SdfPath(anchor); }
   if (!selected.HasPrefix(SdfPath(anchor))) return {};
   for (auto prim = stage_->GetPrimAtPath(selected); prim && prim.GetPath() != SdfPath(anchor); prim = prim.GetParent()) {
-    if (UsdLuxLightAPI(prim)) return {};
+    if (UsdLuxLightAPI(prim) || is_flow_emitter(prim)) return {};
     auto spec = edit_layer_->GetPrimAtPath(prim.GetPath());
     if (spec) {
       const VtDictionary data = spec->GetCustomData();
@@ -999,7 +999,7 @@ std::string Document::revert_mesh(const std::string& path) {
       // define_ancestors also creates untyped defs along the attachment path;
       // these are imported model hierarchy, not separately authored assets.
       if (spec && spec->GetSpecifier() == SdfSpecifierDef && !spec->GetTypeName().IsEmpty() &&
-          (UsdLuxLightAPI(*it) || it->IsA<UsdGeomMesh>() || it->GetAttribute(TfToken("IsRemixRef")))) {
+          (UsdLuxLightAPI(*it) || is_flow_emitter(*it) || it->IsA<UsdGeomMesh>() || it->GetAttribute(TfToken("IsRemixRef")))) {
         attachments.push_back(it->GetPath()); it.PruneChildren();
       }
     }
@@ -1097,6 +1097,12 @@ std::string Document::add_light(const Json& request) {
   for (auto it = defaults.begin(); it != defaults.end(); ++it) set_value(light.GetAttribute(TfToken(it.key())), it.value());
   if (request.contains("intensity")) UsdLuxLightAPI(light).CreateIntensityAttr().Set(request.at("intensity").get<float>());
   update_light_extent(light);
+  return place_asset(path, selected, anchor, request);
+}
+
+// Where a new light or effect goes: attached to a captured asset, under a
+// parent, or in the world at a matrix or a point.
+std::string Document::place_asset(const std::string& path, const std::string& selected, const std::string& anchor, const Json& request) {
   if (!selected.empty()) {
     auto preserve = stage_->OverridePrim(SdfPath(anchor)).CreateAttribute(TfToken("preserveOriginalDrawCall"), SdfValueTypeNames->Int, true);
     int previous = 1; preserve.Get(&previous); preserve.Set(previous);
@@ -1108,10 +1114,38 @@ std::string Document::add_light(const Json& request) {
     set_transform({{"path", path}, {"world_matrix", request.at("world_matrix")}});
   } else if (selected.empty()) {
     UsdGeomXformCache cache(UsdTimeCode::EarliestTime());
-    auto delta = position - cache.GetLocalToWorldTransform(light).ExtractTranslation();
+    auto delta = position - cache.GetLocalToWorldTransform(stage_->GetPrimAtPath(SdfPath(path))).ExtractTranslation();
     set_transform({{"path", path}, {"world_delta", {delta[0], delta[1], delta[2]}}});
   } else set_transform({{"path", path}, {"translation", {position[0], position[1], position[2]}}});
   return path;
+}
+
+Json Document::flow_emitter_defaults(const std::string& kind) const {
+  require_stage();
+  // Sizes of a campfire, a chimney and a pipe's leak, in this stage's units.
+  const double metre = 1 / UsdGeomGetStageMetersPerUnit(stage_);
+  Json properties{{"openremix:flow:kind", kind}, {"openremix:flow:strength", 1.0}};
+  if (kind == "fire") properties["openremix:flow:radius"] = .3 * metre;
+  else if (kind == "smoke") { properties["openremix:flow:radius"] = .3 * metre; properties["openremix:flow:shade"] = .3; }
+  else if (kind == "steam") properties["openremix:flow:radius"] = .1 * metre;
+  else throw std::runtime_error("Unsupported effect; choose fire, smoke or steam");
+  return {{"kind", kind}, {"properties", properties}};
+}
+
+std::string Document::add_flow_emitter(const Json& request) {
+  const auto selected = request.value("path", std::string());
+  const auto kind = request.value("kind", std::string("fire"));
+  const auto defaults = flow_emitter_defaults(kind).at("properties");
+  const auto anchor = selected.empty() ? std::string(standalone_root) : anchor_for(selected);
+  if (selected.empty()) UsdGeomXform::Define(stage_, SdfPath(anchor));
+  define_ancestors(edit_layer_, SdfPath(anchor));
+  std::string name = kind; name[0] = char(name[0] - 'a' + 'A');
+  const auto path = unique_child(stage_, anchor, request.value("name", name));
+  auto prim = UsdGeomXform::Define(stage_, SdfPath(path)).GetPrim();
+  prim.CreateAttribute(TfToken("openremix:flow:kind"), SdfValueTypeNames->Token, false).Set(TfToken(kind));
+  for (const char* key : {"openremix:flow:radius", "openremix:flow:strength", "openremix:flow:shade"})
+    if (defaults.contains(key)) prim.CreateAttribute(TfToken(key), SdfValueTypeNames->Float, false).Set(defaults.at(key).get<float>());
+  return place_asset(path, selected, anchor, request);
 }
 
 void Document::replace_material(const Json& request) {
@@ -1290,7 +1324,7 @@ Json Document::ingest(const Json& request) { require_stage(); return ingest_asse
 bool Document::is_light_edit(const Json& request) const {
   if (!stage_) return false;
   const auto op = request.value("op", std::string());
-  if (op == "add_light") return true;
+  if (op == "add_light" || op == "add_flow_emitter") return true;
   if (op == "batch") {
     for (const auto& command : request.at("commands")) if (!is_light_edit(command)) return false;
     return true;
@@ -1302,11 +1336,11 @@ bool Document::is_light_edit(const Json& request) const {
     const auto selected = request.at("path").get<std::string>();
     const auto path = (op == "set_parent" || op == "duplicate") ? authored_asset(selected) : authored_path(selected);
     const auto prim = stage_->GetPrimAtPath(SdfPath(path));
-    if (!prim || !prim.IsActive() || !UsdLuxLightAPI(prim) || prim.IsA<UsdGeomMesh>()) return false;
+    if (!prim || !prim.IsActive() || !(UsdLuxLightAPI(prim) || is_flow_emitter(prim)) || prim.IsA<UsdGeomMesh>()) return false;
     // Transforming/reparenting a light can also affect geometry parented to it.
     // Use the full scene path whenever its subtree contains anything but lights.
     for (auto child : UsdPrimRange(prim, UsdTraverseInstanceProxies()))
-      if (child != prim && (!UsdLuxLightAPI(child) || child.IsA<UsdGeomMesh>())) return false;
+      if (child != prim && (!(UsdLuxLightAPI(child) || is_flow_emitter(child)) || child.IsA<UsdGeomMesh>())) return false;
     return true;
   } catch (const std::exception&) { return false; }
 }
@@ -1324,6 +1358,7 @@ void Document::mutate(const Json& request, Json& result) {
     auto data = request; data["replace"] = op == "replace_mesh";
     result["selection"] = add_reference(data);
   } else if (op == "add_light") result["selection"] = add_light(request);
+  else if (op == "add_flow_emitter") result["selection"] = add_flow_emitter(request);
   else if (op == "revert_mesh") result["selection"] = revert_mesh(required(request, "path"));
   else if (op == "replace_material") replace_material(request);
   else if (op == "visibility") {
@@ -1379,6 +1414,7 @@ Json Document::dispatch(const Json& request) {
   else if (op == "inspect") return inspect(required(request, "path"));
   else if (op == "parent_candidates") return parent_candidates(required(request, "path"));
   else if (op == "light_defaults") return light_defaults(required(request, "type"));
+  else if (op == "flow_emitter_defaults") return flow_emitter_defaults(required(request, "kind"));
   else if (op == "scene") return scene();
   else if (op == "lights") { require_stage(); return compose_lights(stage_, revision_); }
   else if (op == "ingest") return ingest(request);

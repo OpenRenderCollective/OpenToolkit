@@ -107,6 +107,7 @@ nav:
       - Materials and Remix Plus: guides/materials.md
       - Meshes and Remix categories: guides/meshes-and-categories.md
       - Lights, fog and gobos: guides/lights.md
+      - Fire, Smoke & Steam: guides/fire-smoke-steam.md
       - Remix Logic editor: guides/remix-logic.md
       - Live preview and render settings: guides/live-preview.md
       - Game Link (hot reload): guides/game-link.md

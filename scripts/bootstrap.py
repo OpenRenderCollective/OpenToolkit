@@ -379,6 +379,7 @@ def main():
         run([godot_binary(), "--headless", "--path", ROOT / "app", "--script", "res://tests/game_link_test.gd"])
         run([godot_binary(), "--headless", "--path", ROOT / "app", "--script", "res://tests/parent_picker_test.gd"])
         run([godot_binary(), "--headless", "--path", ROOT / "app", "--script", "res://tests/logic_editor_test.gd"])
+        run([godot_binary(), "--headless", "--path", ROOT / "app", "--script", "res://tests/flow_effects_test.gd"])
     if args.target == "gpu-test":
         stage_remix_features()
         run([godot_binary(), "--path", ROOT / "app", "--script", "res://tests/capture_categories_smoke.gd"])
@@ -406,6 +407,7 @@ def main():
             if args.openremix_library: ENV["OPENREMIX_RUNTIME_PATH"] = str(args.openremix_library.resolve())
             run([godot_binary(), "--gpu-validation", "--gpu-abort", "--path", ROOT / "app", "--script", "res://tests/openremix_smoke.gd"])
             run([godot_binary(), "--path", ROOT / "app", "--script", "res://tests/light_updates_smoke.gd", "--", "--openremix"])
+            run([godot_binary(), "--path", ROOT / "app", "--script", "res://tests/openremix_flow_smoke.gd"])
     if args.target == "run":
         stage_remix_features()
         run([godot_binary(), "--path", ROOT / "app"])
