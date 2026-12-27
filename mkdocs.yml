@@ -1,0 +1,120 @@
+# Website and wiki for OpenToolkit, built with MkDocs + Material.
+# Preview: pip install -r wiki/requirements.txt && mkdocs serve
+# How the site is put together: wiki/contributing-docs.md
+site_name: OpenToolkit
+site_description: A fast, lightweight, open-source mod editor for RTX Remix, Remix Plus, and OpenRemix
+site_url: https://openrendercollective.github.io/OpenToolkit/
+repo_url: https://github.com/OpenRenderCollective/OpenToolkit
+repo_name: OpenRenderCollective/OpenToolkit
+edit_uri: edit/master/wiki/
+copyright: OpenToolkit is not affiliated with, endorsed by, or supported by NVIDIA.
+
+docs_dir: wiki
+exclude_docs: |
+  overrides/
+  requirements.txt
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+
+theme:
+  name: material
+  custom_dir: wiki/overrides
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: green
+      accent: light green
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+plugins:
+  - search
+
+extra:
+  version:
+    provider: mike
+    default: latest
+  dev_docs: !ENV [DOCS_DEV, false]
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/OpenRenderCollective/OpenToolkit
+      name: GitHub
+    - icon: fontawesome/brands/discord
+      link: https://discord.gg/c7J6gUhXMk
+      name: RTX Remix Discord
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - mdx_truly_sane_lists:
+      nested_indent: 2
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - getting-started/index.md
+      - Install and build: getting-started/install-and-build.md
+      - Workspace tour: getting-started/workspace-tour.md
+      - Projects, captures and layers: getting-started/projects-captures-layers.md
+  - Authoring Guides:
+      - guides/index.md
+      - Viewport and transforms: guides/viewport-and-transforms.md
+      - Asset library and ingestion: guides/assets-and-ingestion.md
+      - Materials and Remix Plus: guides/materials.md
+      - Meshes and Remix categories: guides/meshes-and-categories.md
+      - Lights, fog and gobos: guides/lights.md
+      - Remix Logic editor: guides/remix-logic.md
+      - Live preview and render settings: guides/live-preview.md
+      - Game Link (hot reload): guides/game-link.md
+      - Remix Plus on Linux: guides/remix-plus-linux.md
+  - Developers:
+      - developers/index.md
+      - Architecture and USD backend: developers/architecture.md
+      - Building from source: developers/building.md
+      - Testing and golden checks: developers/testing.md
+      - Writing the docs: contributing-docs.md
+  - Changelog: changelog.md

@@ -37,6 +37,9 @@ var document: Object
 var state: Dictionary = {}
 var selection := ""
 var tree: Tree
+var scene_filter: LineEdit
+var active_layer_status: Label
+var selection_status: Label
 var assets: Control
 var inspector: VBoxContainer
 var layer_tree: Tree
@@ -129,6 +132,33 @@ func _button(text: String, action: Callable, parent: Node) -> Button:
 	parent.add_child(button)
 	return button
 
+func _flat_button(text: String, action: Callable, parent: Node) -> Button:
+	return _button(text, action, parent)
+
+func _make_flat(_button: BaseButton) -> void:
+	pass
+
+func _panel_header(title: String, parent: Node) -> HBoxContainer:
+	# DxO-style jet-black header strip (#151515) sitting over mid-dark panels (#2c2c2c).
+	var bar := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("151515")
+	style.border_color = Color("3a3a3a")
+	style.border_width_bottom = 1
+	style.corner_radius_top_left = 2; style.corner_radius_top_right = 2
+	style.content_margin_left = 8; style.content_margin_right = 6
+	style.content_margin_top = 5; style.content_margin_bottom = 5
+	bar.add_theme_stylebox_override("panel", style)
+	parent.add_child(bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	bar.add_child(row)
+	var lbl := _label(title, row, 12)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_color_override("font_color", Color("f0f0f0"))
+	return row
+
 func _label(text: String, parent: Node, font_size := 13) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -137,47 +167,133 @@ func _label(text: String, parent: Node, font_size := 13) -> Label:
 	return label
 
 func _build_ui() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("181818")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(backdrop)
 	var margin := MarginContainer.new()
 	editor_page = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+		margin.add_theme_constant_override("margin_" + side, 6)
 	add_child(margin)
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
 	margin.add_child(column)
+
+	# Top application bar (Substance-style dark header with ghost file actions and blue primary actions).
+	var header_bar := PanelContainer.new()
+	var header_style := StyleBoxFlat.new()
+	header_style.bg_color = Color("1f1f1f")
+	header_style.border_color = Color("323232")
+	header_style.set_border_width_all(1)
+	header_style.set_corner_radius_all(4)
+	header_style.content_margin_left = 10; header_style.content_margin_right = 8
+	header_style.content_margin_top = 5; header_style.content_margin_bottom = 5
+	header_bar.add_theme_stylebox_override("panel", header_style)
+	column.add_child(header_bar)
 	var header := HBoxContainer.new()
-	column.add_child(header)
-	_label("REMIX STUDIO", header, 16).modulate = Color("70d9c0")
-	project_label = _label("No project", header)
-	project_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	project_label.custom_minimum_size.x = 80
-	project_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button("Recent projects", _show_welcome, header)
-	_button("New from capture", _new_capture, header)
-	_button("Open", _choose_open, header)
-	_button("Save", _save_from_ui, header)
-	_button("Package mod", _choose_package, header)
-	var toolbar := HFlowContainer.new()
-	column.add_child(toolbar)
-	game_link_button = _button("Link to game…", _show_game_link, toolbar)
+	header.add_theme_constant_override("separation", 6)
+	header_bar.add_child(header)
+	var brand_dot := Label.new()
+	brand_dot.text = "◆"
+	brand_dot.add_theme_font_size_override("font_size", 14)
+	brand_dot.modulate = Color("76b900")
+	header.add_child(brand_dot)
+	var brand := _label("OPENTOOLKIT", header, 15)
+	brand.modulate = Color("f2f2f2")
+	var project_pill := PanelContainer.new()
+	var pill_style := StyleBoxFlat.new()
+	pill_style.bg_color = Color("161616")
+	pill_style.border_color = Color("2e2e2e")
+	pill_style.set_border_width_all(1)
+	pill_style.set_corner_radius_all(3)
+	pill_style.content_margin_left = 8; pill_style.content_margin_right = 8
+	pill_style.content_margin_top = 2; pill_style.content_margin_bottom = 2
+	project_pill.add_theme_stylebox_override("panel", pill_style)
+	header.add_child(project_pill)
+	project_label = _label("No project", project_pill, 12)
+	project_label.modulate = Color("c6c6c6")
+	var header_spacer := Control.new()
+	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(header_spacer)
+	var file_menu := MenuButton.new()
+	file_menu.text = "File ▾"
+	file_menu.flat = false
+	_make_flat(file_menu)
+	file_menu.get_popup().add_item("Recent projects", 0)
+	file_menu.get_popup().add_item("New from capture…", 1)
+	file_menu.get_popup().add_item("Open project…", 2)
+	file_menu.get_popup().id_pressed.connect(func(id: int):
+		if id == 0: _show_welcome()
+		elif id == 1: _new_capture()
+		elif id == 2: _choose_open())
+	header.add_child(file_menu)
+	game_link_button = _flat_button("Link to game…", _show_game_link, header)
 	game_link_button.disabled = true
-	_button("Undo", func(): _command({"op": "undo"}), toolbar)
-	_button("Redo", func(): _command({"op": "redo"}), toolbar)
-	import_button = _button("Ingest asset", _choose_ingest, toolbar)
+	header.add_child(VSeparator.new())
+	var save_btn := _button("Save", _save_from_ui, header)
+	var package_btn := _button("Package mod", _choose_package, header)
+	var primary_box := StyleBoxFlat.new()
+	primary_box.bg_color = Color("2274a5")
+	primary_box.border_color = Color("3694cc")
+	primary_box.set_border_width_all(1)
+	primary_box.set_corner_radius_all(2)
+	primary_box.content_margin_left = 12; primary_box.content_margin_right = 12
+	primary_box.content_margin_top = 4; primary_box.content_margin_bottom = 4
+	var primary_hover := primary_box.duplicate(); primary_hover.bg_color = Color("2b8bc4"); primary_hover.border_color = Color("4ea8de")
+	save_btn.add_theme_stylebox_override("normal", primary_box)
+	save_btn.add_theme_stylebox_override("hover", primary_hover)
+	save_btn.add_theme_color_override("font_color", Color("ffffff"))
+	var secondary_accent := primary_box.duplicate()
+	secondary_accent.bg_color = Color("274559"); secondary_accent.border_color = Color("2b8bc4")
+	var secondary_hover := secondary_accent.duplicate()
+	secondary_hover.bg_color = Color("315873"); secondary_hover.border_color = Color("4ea8de")
+	package_btn.add_theme_stylebox_override("normal", secondary_accent)
+	package_btn.add_theme_stylebox_override("hover", secondary_hover)
+	package_btn.add_theme_color_override("font_color", Color("e6f1ff"))
+
+	# Editing action ribbon bar (spacious, cleanly grouped flat toolbar).
+	var ribbon := PanelContainer.new()
+	var ribbon_style := StyleBoxFlat.new()
+	ribbon_style.bg_color = Color("232323")
+	ribbon_style.border_color = Color("303030")
+	ribbon_style.set_border_width_all(1)
+	ribbon_style.set_corner_radius_all(3)
+	ribbon_style.content_margin_left = 8; ribbon_style.content_margin_right = 8
+	ribbon_style.content_margin_top = 3; ribbon_style.content_margin_bottom = 3
+	ribbon.add_theme_stylebox_override("panel", ribbon_style)
+	column.add_child(ribbon)
+	var toolbar := HBoxContainer.new()
+	toolbar.add_theme_constant_override("separation", 4)
+	ribbon.add_child(toolbar)
+	_flat_button("Undo", func(): _command({"op": "undo"}), toolbar)
+	_flat_button("Redo", func(): _command({"op": "redo"}), toolbar)
+	toolbar.add_child(VSeparator.new())
+	import_button = _flat_button("Ingest asset", _choose_ingest, toolbar)
 	import_button.tooltip_text = "Choose assets, or drop model/image files into the window to ingest them."
-	_button("Cancel import", _cancel_import, toolbar)
-	_button("Add mesh", func(): _use_asset("add_mesh"), toolbar)
-	_button("Replace mesh", func(): _use_asset("replace_mesh"), toolbar)
-	_button("Replace material", func(): _use_asset("replace_material"), toolbar)
+	toolbar.add_child(VSeparator.new())
+	_flat_button("Add mesh", func(): _use_asset("add_mesh"), toolbar)
+	_flat_button("Replace mesh", func(): _use_asset("replace_mesh"), toolbar)
+	_flat_button("Replace material", func(): _use_asset("replace_material"), toolbar)
 	var lights := MenuButton.new()
-	lights.text = "Add light"
+	lights.text = "Add light ▾"
+	lights.flat = false
+	_make_flat(lights)
 	toolbar.add_child(lights)
 	var types := ["SphereLight", "SpotLight", "RectLight", "DiskLight", "CylinderLight", "DistantLight", "DomeLight"]
 	for type in types:
 		lights.get_popup().add_item(type.trim_suffix("Light"))
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
-	_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
-	_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
+	toolbar.add_child(VSeparator.new())
+	_flat_button("Duplicate", func(): _command({"op": "duplicate", "path": selection}), toolbar)
+	var delete_btn := _flat_button("Delete", func(): _command({"op": "delete", "path": selection}), toolbar)
+	var danger_hover := StyleBoxFlat.new()
+	danger_hover.bg_color = Color("5c262a"); danger_hover.set_corner_radius_all(3)
+	danger_hover.content_margin_left = 7; danger_hover.content_margin_right = 7
+	danger_hover.content_margin_top = 4; danger_hover.content_margin_bottom = 4
+	delete_btn.add_theme_stylebox_override("hover", danger_hover)
 	var authoring_area := VSplitContainer.new()
 	authoring_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	authoring_area.split_offset = 110
@@ -187,26 +303,24 @@ func _build_ui() -> void:
 	authoring_area.add_child(workspace)
 	# Captures, Scene and Layers, each resizable by dragging the bars between them.
 	var left_split := VSplitContainer.new()
-	left_split.custom_minimum_size.x = 210
+	left_split.custom_minimum_size.x = 225
 	workspace.add_child(left_split)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.y = 90
+	left.custom_minimum_size.y = 96
 	left_split.add_child(left)
 	var lower_split := VSplitContainer.new()
 	lower_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_split.add_child(lower_split)
 	var scene_box := VBoxContainer.new()
-	scene_box.custom_minimum_size.y = 80
+	scene_box.custom_minimum_size.y = 90
 	scene_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lower_split.add_child(scene_box)
 	var layer_box := VBoxContainer.new()
-	layer_box.custom_minimum_size.y = 90
+	layer_box.custom_minimum_size.y = 96
 	lower_split.add_child(layer_box)
 	_restore_splits({"captures": left_split, "layers": lower_split})
-	var capture_tools := HBoxContainer.new()
-	left.add_child(capture_tools)
-	_label("CAPTURE", capture_tools, 12).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	capture_folder_button = _button("Capture folder…", _choose_capture_folder, capture_tools)
+	var capture_tools := _panel_header("CAPTURE", left)
+	capture_folder_button = _button("Folder…", _choose_capture_folder, capture_tools)
 	capture_folder_button.tooltip_text = "Choose the folder whose captures are listed, such as a game's rtx-remix/captures."
 	capture_folder_button.disabled = true
 	capture_folder_label = _label("", left, 11)
@@ -223,7 +337,12 @@ func _build_ui() -> void:
 			var entry: Dictionary = capture_list.get_item_metadata(index)
 			_change_capture(entry.id, not entry.get("attached", true)))
 	left.add_child(capture_list)
-	_label("SCENE", scene_box)
+	_panel_header("SCENE", scene_box)
+	scene_filter = LineEdit.new()
+	scene_filter.placeholder_text = "Filter scene…"
+	scene_filter.clear_button_enabled = true
+	scene_filter.text_changed.connect(func(_text: String): _refresh_tree())
+	scene_box.add_child(scene_filter)
 	tree = Tree.new()
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.hide_root = true
@@ -231,14 +350,12 @@ func _build_ui() -> void:
 	scene_box.add_child(tree)
 	# The mod layers, as the RTX Remix Toolkit's layer panel shows them: mod.usda and
 	# the sublayers it composes. The selected layer takes edits (the authoring layer).
-	var layer_tools := HBoxContainer.new()
-	layer_box.add_child(layer_tools)
-	_label("LAYERS", layer_tools, 12).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var layer_tools := _panel_header("LAYERS", layer_box)
 	layer_new_button = _button("New", _new_layer, layer_tools)
 	layer_new_button.tooltip_text = "Create a .usda layer under the selected layer"
-	layer_add_button = _button("Add…", _add_layer, layer_tools)
+	layer_add_button = _flat_button("Add…", _add_layer, layer_tools)
 	layer_add_button.tooltip_text = "Add an existing .usda file under the selected layer"
-	layer_remove_button = _button("Remove", _remove_layer, layer_tools)
+	layer_remove_button = _flat_button("Remove", _remove_layer, layer_tools)
 	layer_remove_button.tooltip_text = "Remove the selected layer from the project. The file is kept."
 	for button in [layer_new_button, layer_add_button, layer_remove_button]: button.disabled = true
 	layer_tree = Tree.new()
@@ -267,16 +384,26 @@ func _build_ui() -> void:
 	logic_editor.selection_provider = func(): return selection
 	logic_editor.message.connect(_log)
 	center_tabs.add_child(logic_editor)
+	var view_bar := PanelContainer.new()
+	var view_bar_style := StyleBoxFlat.new()
+	view_bar_style.bg_color = Color("1b1b1b")
+	view_bar_style.border_color = Color("2f2f2f")
+	view_bar_style.set_border_width_all(1)
+	view_bar_style.set_corner_radius_all(3)
+	view_bar_style.content_margin_left = 6; view_bar_style.content_margin_right = 6
+	view_bar_style.content_margin_top = 3; view_bar_style.content_margin_bottom = 3
+	view_bar.add_theme_stylebox_override("panel", view_bar_style)
+	center_panel.add_child(view_bar)
 	var view_tools := HFlowContainer.new()
-	center_panel.add_child(view_tools)
-	_label("Viewport", view_tools).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view_tools.add_theme_constant_override("h_separation", 4)
+	view_tools.add_theme_constant_override("v_separation", 4)
+	view_bar.add_child(view_tools)
 	render_toggle = CheckButton.new()
-	var renderer_label := Label.new(); renderer_label.text = "Renderer"
-	view_tools.add_child(renderer_label)
 	renderer_select = OptionButton.new()
 	renderer_select.add_item("Remix"); renderer_select.add_item("OpenRemix")
 	renderer_select.select(1 if render_settings.renderer == "openremix" else 0)
 	renderer_select.item_selected.connect(_select_renderer)
+	renderer_select.tooltip_text = "Active viewport renderer"
 	view_tools.add_child(renderer_select)
 	render_toggle.text = "Render"
 	render_toggle.button_pressed = true
@@ -284,9 +411,8 @@ func _build_ui() -> void:
 		viewport.show_render = value
 		_sync_renderer())
 	view_tools.add_child(render_toggle)
-	_button("Render settings", _show_render_settings, view_tools)
-	var game_camera := _button("Game camera", _view_from_capture_camera, view_tools)
-	game_camera.tooltip_text = "Look through the camera the game had when this capture was taken."
+	_flat_button("Settings", _show_render_settings, view_tools).tooltip_text = "Remix render settings"
+	view_tools.add_child(VSeparator.new())
 	camera_mode = OptionButton.new()
 	camera_mode.add_item("Drone", LayoutView.CameraMode.DRONE)
 	camera_mode.add_item("Orbit", LayoutView.CameraMode.ORBIT)
@@ -298,12 +424,15 @@ func _build_ui() -> void:
 	transform_tool.tooltip_text = "Drag the colored axes or rings. Snap uses 1 unit / 15°. Escape cancels a drag."
 	transform_tool.item_selected.connect(func(index: int): viewport.gizmo.set_mode(index))
 	view_tools.add_child(transform_tool)
-	_button("Frame all", func(): viewport.frame_selection(true), view_tools)
-	_button("Frame selection", func(): viewport.frame_selection(), view_tools)
 	var snap := CheckButton.new()
 	snap.text = "Snap"
 	snap.toggled.connect(func(value: bool): viewport.snap = value)
 	view_tools.add_child(snap)
+	view_tools.add_child(VSeparator.new())
+	var game_camera := _flat_button("Game cam", _view_from_capture_camera, view_tools)
+	game_camera.tooltip_text = "Look through the camera the game had when this capture was taken."
+	_flat_button("Frame all", func(): viewport.frame_selection(true), view_tools)
+	_flat_button("Frame", func(): viewport.frame_selection(), view_tools).tooltip_text = "Frame selection (F)"
 	viewport = LayoutView.new()
 	viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	viewport.custom_minimum_size = Vector2(400, 300)
@@ -315,25 +444,33 @@ func _build_ui() -> void:
 			renderer.send({"op": "camera", "camera": camera}))
 	viewport.translation_requested.connect(_translate)
 	viewport.transform_committed.connect(func(path: String, matrix: Array): _command({"op": "transform", "path": path, "world_matrix": matrix}))
+	viewport.duplicate_for_transform_requested.connect(_duplicate_and_transform)
 	viewport.transform_preview_requested.connect(func(path: String, delta: Array):
 		if renderer != null and renderer.is_ready:
 			renderer.send({"op": "preview_transform", "path": path, "delta": delta, "revision": state.revision}))
 	center_panel.add_child(viewport)
-	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label("G: move · R: rotate · S: scale · X/Y/Z: lock axis · Shift+D: duplicate · Alt+drag gizmo: copy · Shift+T: aim light · Ctrl+T: place at cursor. Left click confirms; Esc cancels.", center_panel, 11).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var right_card := PanelContainer.new()
+	right_card.custom_minimum_size.x = 390
+	right_card.clip_contents = true
+	center_right.add_child(right_card)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 260
-	center_right.add_child(right)
-	_label("PROPERTIES", right)
+	right_card.add_child(right)
+	_panel_header("PROPERTIES", right)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
+	var inspector_margin := MarginContainer.new()
+	inspector_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspector_margin.add_theme_constant_override("margin_right", 6)
+	scroll.add_child(inspector_margin)
 	inspector = AuthoringInspector.new()
 	inspector.request = _request
 	inspector.parent_pick_requested.connect(_begin_parent_pick)
 	inspector.command_requested.connect(func(command: Dictionary): _command.call_deferred(command))
 	inspector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(inspector)
+	inspector_margin.add_child(inspector)
 	assets = AssetBrowser.new()
 	authoring_area.add_child(assets)
 	assets.message.connect(_log)
@@ -347,11 +484,32 @@ func _build_ui() -> void:
 		if library_selection == id and inspector.library_image != null:
 			inspector.library_image.texture = texture)
 	assets.asset_activated.connect(func(kind: String): _use_asset("replace_material" if kind == "material" else "add_mesh"))
+	var footer_bar := PanelContainer.new()
+	var footer_style := StyleBoxFlat.new()
+	footer_style.bg_color = Color("1d1d1d")
+	footer_style.border_color = Color("2e2e2e")
+	footer_style.set_border_width_all(1)
+	footer_style.set_corner_radius_all(3)
+	footer_style.content_margin_left = 6; footer_style.content_margin_right = 10
+	footer_style.content_margin_top = 2; footer_style.content_margin_bottom = 2
+	footer_bar.add_theme_stylebox_override("panel", footer_style)
+	column.add_child(footer_bar)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 10)
+	footer_bar.add_child(footer)
 	var output_toggle := Button.new()
 	output_toggle.text = "Show output"
 	output_toggle.toggle_mode = true
-	output_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(output_toggle)
+	_make_flat(output_toggle)
+	footer.add_child(output_toggle)
+	footer.add_child(VSeparator.new())
+	active_layer_status = _label("Layer: none", footer, 11)
+	active_layer_status.modulate = Color("7cb8ff")
+	footer.add_child(VSeparator.new())
+	selection_status = _label("No selection", footer, 11)
+	selection_status.modulate = Color("9a9a9a")
+	selection_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selection_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var output_panel := VBoxContainer.new()
 	output_panel.visible = false
 	column.add_child(output_panel)
@@ -476,24 +634,12 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 	refreshing = true
 	_refresh_captures()
 	project_label.text = String(state.get("path", "No project")).get_file() + (" •" if state.get("dirty", false) else "")
-	tree.clear()
-	var root := tree.create_item()
-	var entries := {"/": root}
-	for prim in state.get("prims", []):
-		var parent: String = String(prim.path).get_base_dir()
-		var item := tree.create_item(entries.get(parent, root))
-		item.set_text(0, prim.name + ("  [" + prim.type + "]" if not String(prim.type).is_empty() else ""))
-		item.set_metadata(0, prim.path)
-		item.set_tooltip_text(0, prim.path)
-		if not prim.visible:
-			item.set_custom_color(0, Color("74818e"))
-		entries[prim.path] = item
-		if prim.path == selection:
-			item.select(0)
+	var valid_paths := _refresh_tree()
 	# Inactive USD prims can still resolve by path, but are absent from the tree.
-	if not selection.is_empty() and not entries.has(selection):
+	if not selection.is_empty() and not valid_paths.has(selection):
 		selection = ""; library_selection = ""
 	_refresh_layers()
+	_update_status_strip()
 	refreshing = false
 	logic_editor.document_changed(state)
 	_refresh_assets()
@@ -546,6 +692,52 @@ func _refresh(scene_changed := true, lights_only := false) -> void:
 		if not lights_only:
 			for warning in state.get("warnings", []) + last_scene.get("warnings", []): _log(warning)
 
+func _refresh_tree() -> Dictionary:
+	var was_refreshing := refreshing
+	refreshing = true
+	tree.clear()
+	var root := tree.create_item()
+	var entries := {"/": root}
+	var all_paths := {}
+	var query := scene_filter.text.strip_edges().to_lower() if scene_filter != null else ""
+	var prims: Array = state.get("prims", [])
+	var keep := {}
+	if not query.is_empty():
+		for prim in prims:
+			var hay := ("%s %s %s" % [prim.name, prim.type, prim.path]).to_lower()
+			if hay.contains(query):
+				var cur := String(prim.path)
+				while not cur.is_empty() and cur != "/":
+					keep[cur] = true
+					cur = cur.get_base_dir()
+	for prim in prims:
+		all_paths[prim.path] = true
+		if not query.is_empty() and not keep.has(prim.path):
+			continue
+		var parent: String = String(prim.path).get_base_dir()
+		var item := tree.create_item(entries.get(parent, root))
+		item.set_text(0, prim.name + ("  [" + prim.type + "]" if not String(prim.type).is_empty() else ""))
+		item.set_metadata(0, prim.path)
+		item.set_tooltip_text(0, prim.path)
+		if not prim.visible:
+			item.set_custom_color(0, Color("74818e"))
+		entries[prim.path] = item
+		if prim.path == selection:
+			item.select(0)
+	refreshing = was_refreshing
+	return all_paths
+
+func _update_status_strip() -> void:
+	if active_layer_status != null:
+		var layer_name := ""
+		for layer in state.get("layers", []):
+			if layer.get("editable", false) and layer.get("selected", false):
+				layer_name = String(layer.get("name", ""))
+				break
+		active_layer_status.text = "Layer: " + (layer_name if not layer_name.is_empty() else "none")
+	if selection_status != null:
+		selection_status.text = selection if not selection.is_empty() else "No selection"
+
 func _tree_selected() -> void:
 	if refreshing:
 		return
@@ -564,6 +756,17 @@ func _select(path: String) -> void:
 	inspector.project_directory = String(state.get("path", "")).get_base_dir()
 	inspector.show_selection(details)
 	viewport.gizmo.set_target(details)
+	_update_status_strip()
+
+func _duplicate_and_transform(path: String, handle: int, position: Vector2) -> void:
+	var previous := selection
+	_command({"op": "duplicate", "path": path})
+	if selection.is_empty() or selection == previous:
+		return
+	if handle == -2:
+		viewport.gizmo.begin_modal(LayoutView.TransformGizmo.KeyboardTransform.Kind.MOVE, position)
+	else:
+		viewport.gizmo.begin(position, handle)
 
 func _begin_parent_pick(path: String) -> void:
 	if not viewport.parent_pick_path.is_empty():
@@ -692,7 +895,7 @@ func _refresh_layers() -> void:
 		items[layer.id] = item
 		if layer.selected:
 			item.select(0)
-			item.set_custom_color(0, Color("70d9c0"))
+			item.set_custom_color(0, Color("a8d1ff"))
 			selected_layer = layer
 	var open: bool = state.get("open", false)
 	layer_new_button.disabled = not open or selected_layer.is_empty()

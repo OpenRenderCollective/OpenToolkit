@@ -94,7 +94,7 @@ over "RootNode"
                 {
                     uniform token ui:description = "Where the camera is"
                     uniform float2 ui:nodegraph:node:pos = (-20, -30)
-                    uniform float2 ui:nodegraph:node:size = (725, 367)
+                    uniform float2 ui:nodegraph:node:size = (751, 389)
                 }
 
                 def OmniGraphNode "rtx_option_layer_action_01" (
