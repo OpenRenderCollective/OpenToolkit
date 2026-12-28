@@ -13,7 +13,7 @@ namespace fs = std::filesystem;
 PXR_NAMESPACE_USING_DIRECTIVE
 namespace {
 void check(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
-bool near(double a, double b) { return std::abs(a - b) < 1e-4 * std::max(1., std::abs(b)); }
+bool close_to(double a, double b) { return std::abs(a - b) < 1e-4 * std::max(1., std::abs(b)); }
 }
 int main() {
   const auto root = fs::temp_directory_path() / ("remix-flow-emitters-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -31,8 +31,8 @@ int main() {
     auto fire = edit({{"op", "add_flow_emitter"}, {"kind", "fire"}, {"translation", {0, 3, 0}}}).at("selection").get<std::string>();
     auto emitters = doc.scene().at("emitters");
     check(emitters.size() == 1 && emitters[0].at("kind") == "fire" && emitters[0].at("id") == fire, "A new fire must be in the scene");
-    check(near(emitters[0].at("radius").get<double>(), .3 * metre), "A new fire's size must follow the stage's units");
-    check(near(emitters[0].at("transform")[13].get<double>(), 3), "A new fire must be where it was put");
+    check(close_to(emitters[0].at("radius").get<double>(), .3 * metre), "A new fire's size must follow the stage's units");
+    check(close_to(emitters[0].at("transform")[13].get<double>(), 3), "A new fire must be where it was put");
     const auto details = doc.inspect(fire).at("authoring");
     check(details.at("kind") == "effect", "An effect must be told from other objects");
     size_t fields = 0;
@@ -47,7 +47,7 @@ int main() {
     edit({{"op", "set_authoring_property"}, {"path", fire}, {"property", "openremix:flow:shade"}, {"value", .1}});
     edit({{"op", "set_authoring_property"}, {"path", fire}, {"property", "openremix:flow:velocity"}, {"value", {0, 2, 0}}});
     emitters = doc.scene().at("emitters");
-    check(emitters[0].at("kind") == "smoke" && near(emitters[0].at("shade").get<double>(), .1) && emitters[0].at("velocity")[1] == 2, "Edits to an effect were lost");
+    check(emitters[0].at("kind") == "smoke" && close_to(emitters[0].at("shade").get<double>(), .1) && emitters[0].at("velocity")[1] == 2, "Edits to an effect were lost");
     bool rejected = false;
     try { doc.dispatch({{"op", "set_authoring_property"}, {"path", fire}, {"property", "openremix:flow:kind"}, {"value", "lava"}}); } catch (const std::exception&) { rejected = true; }
     check(rejected, "A kind the runtime does not know was taken");

@@ -1,6 +1,7 @@
 /.work/
 /ref/
 /build/
+/build-windows/
 /dist/
 /app/.godot/
 /app/bin/
