@@ -44,7 +44,13 @@ func load_history() -> void:
 		seen[key] = true
 		var opened = entry.get("last_opened", 0)
 		recent.append({"path": project_path(entry.path), "last_opened": opened if opened is float or opened is int else 0})
-	recent.sort_custom(func(a: Dictionary, b: Dictionary): return a.last_opened > b.last_opened)
+	# Newest first. Entries opened in the same clock tick (a millisecond on
+	# Windows) keep the order they were saved in: sort_custom is not stable.
+	var loaded := recent.duplicate()
+	var order := range(loaded.size())
+	order.sort_custom(func(a: int, b: int):
+		return loaded[a].last_opened > loaded[b].last_opened or (loaded[a].last_opened == loaded[b].last_opened and a < b))
+	recent.assign(order.map(func(index: int): return loaded[index]))
 	if recent.size() > LIMIT:
 		recent.resize(LIMIT)
 
