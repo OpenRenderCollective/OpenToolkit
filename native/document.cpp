@@ -48,7 +48,7 @@ std::string required(const Json& data, const char* key) {
   return value;
 }
 std::string relative_asset(const fs::path& path, const SdfLayerHandle& layer) {
-  return fs::relative(fs::absolute(path), fs::path(layer->GetRealPath()).parent_path()).generic_string();
+  return relative_path(fs::absolute(path), fs::path(layer->GetRealPath()).parent_path());
 }
 std::string layer_type(const SdfLayerHandle& layer) {
   auto data = layer->GetCustomLayerData();
@@ -232,10 +232,10 @@ void Document::create(const fs::path& capture, const fs::path& project) {
   replacement_metadata(mod, source);
   work->SetCustomLayerData({
     {"lightspeed_layer_type", VtValue(std::string("workfile"))},
-    {capture_catalog, VtValue(VtStringArray{fs::relative(fs::absolute(capture), root).generic_string()})},
+    {capture_catalog, VtValue(VtStringArray{relative_path(fs::absolute(capture), root)})},
     {"omni_layer", VtValue(VtDictionary{{"authoring_layer", VtValue(std::string("./mod.usda"))}})}
   });
-  work->SetSubLayerPaths({"./mod.usda", fs::relative(fs::absolute(capture), root).generic_string()});
+  work->SetSubLayerPaths({"./mod.usda", relative_path(fs::absolute(capture), root)});
   auto stage = UsdStage::Open(work);
   UsdGeomSetStageUpAxis(stage, UsdGeomGetStageUpAxis(source));
   UsdGeomSetStageMetersPerUnit(stage, UsdGeomGetStageMetersPerUnit(source));
@@ -318,7 +318,7 @@ void Document::set_capture_directory(const fs::path& path) {
     throw std::runtime_error(root->GetDisplayName() + " is a mod (replacement) layer. Open the project workfile to set its capture folder.");
   edit_layer("Set capture folder", root, [&] {
     auto metadata = root->GetCustomLayerData();
-    metadata[capture_directory_key] = VtValue(fs::relative(absolute, fs::path(root->GetRealPath()).parent_path()).generic_string());
+    metadata[capture_directory_key] = VtValue(relative_path(absolute, fs::path(root->GetRealPath()).parent_path()));
     root->SetCustomLayerData(metadata);
   });
 }
@@ -583,8 +583,8 @@ void Document::insert_sublayer(const SdfLayerHandle& parent, const SdfLayerHandl
   for (const auto& path : child->GetSubLayerPaths())
     if (SdfLayer::FindOrOpenRelativeToLayer(child, path) == parent)
       throw std::runtime_error(child->GetDisplayName() + " already sublayers " + parent->GetDisplayName());
-  auto relative = fs::relative(fs::path(child->GetRealPath()), fs::path(parent->GetRealPath()).parent_path()).generic_string();
-  if (relative.rfind("../", 0) != 0) relative = "./" + relative;
+  auto relative = relative_path(fs::path(child->GetRealPath()), fs::path(parent->GetRealPath()).parent_path());
+  if (!fs::path(relative).is_absolute() && relative.rfind("../", 0) != 0) relative = "./" + relative;
   // Strongest first, as the Toolkit inserts a new layer.
   edit_layer(label, parent, [&] { parent->InsertSubLayerPath(relative, 0); });
   edit_layer_ = child; stage_->SetEditTarget(child);

@@ -156,11 +156,14 @@ jobs:
 
       # Windows has no RPATH: the tests find the OpenUSD, oneTBB and Assimp
       # DLLs on the PATH, and CMake the Vulkan loader through VULKAN_SDK.
+      # The tests write projects to the temporary folder beside captures in the
+      # checkout: the default one is on another drive, under an 8.3 short name.
       - name: Point at the dependencies (Windows)
         if: runner.os == 'Windows'
         run: |
           $deps = "$PWD\.work\deps"
           "VULKAN_SDK=$deps\vulkan" >> $env:GITHUB_ENV
+          "TEMP=$env:RUNNER_TEMP", "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
           "$deps\usd\lib", "$deps\usd\bin", "$deps\tbb2021\bin", "$deps\assimp\bin", "$deps\vulkan\bin" >> $env:GITHUB_PATH
 
       - name: Build the editor

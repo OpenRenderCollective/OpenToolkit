@@ -893,7 +893,7 @@ void Document::set_authoring_property(const Json& request, bool reset) {
       auto absolute = fs::path(file);
       if (!absolute.is_absolute()) absolute = project_path_.parent_path() / absolute;
       if (!fs::is_regular_file(absolute)) throw std::runtime_error(control == "texture" ? "Texture file does not exist" : "File does not exist");
-      value = fs::relative(absolute, fs::path(edit_layer_->GetRealPath()).parent_path()).generic_string();
+      value = relative_path(absolute, fs::path(edit_layer_->GetRealPath()).parent_path());
     }
   }
   // UsdLuxShapingAPI's fallback cone is 90 degrees: keep an unshaped light
@@ -940,7 +940,7 @@ void Document::set_material_model(const Json& request) {
   const std::string to = translucent ? "transmittance_texture" : "diffuse_texture";
   const auto texture = resolved_texture_path(shader.GetPrim(), ("inputs:" + from).c_str());
   if (!texture.empty() && resolved_texture_path(shader.GetPrim(), ("inputs:" + to).c_str()).empty()) {
-    const auto relative = fs::relative(fs::path(texture), fs::path(edit_layer_->GetRealPath()).parent_path()).generic_string();
+    const auto relative = relative_path(fs::path(texture), fs::path(edit_layer_->GetRealPath()).parent_path());
     shader.CreateInput(TfToken(to), SdfValueTypeNames->Asset).Set(SdfAssetPath(relative));
   }
 }

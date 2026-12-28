@@ -363,8 +363,10 @@ func _build_ui() -> void:
 	layer_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layer_tree.custom_minimum_size.y = 50
 	layer_tree.item_selected.connect(func():
+		# Deferred: the command rebuilds the tree, which is still walking its
+		# items while it emits this signal.
 		if not refreshing and layer_tree.get_selected() != null:
-			_command({"op": "select_layer", "layer": layer_tree.get_selected().get_metadata(0)}))
+			_command.call_deferred({"op": "select_layer", "layer": layer_tree.get_selected().get_metadata(0)}))
 	layer_box.add_child(layer_tree)
 	var center_right := HSplitContainer.new()
 	center_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
