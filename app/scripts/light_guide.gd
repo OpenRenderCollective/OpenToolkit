@@ -12,11 +12,18 @@ var length := 1.0
 var cone := 180.0
 var softness := 0.0
 var angle := 0.53
+var velocity := Vector3.ZERO # an effect's
 
 func configure(details: Dictionary) -> void:
 	var properties := {}
 	for property: Dictionary in details.get("properties", []):
 		properties[property.name] = property.value
+	if details.get("authoring", {}).get("kind") == "effect":
+		type = "Effect"
+		radius = maxf(float(properties.get("openremix:flow:radius", 10)), 0)
+		var way: Array = properties.get("openremix:flow:velocity", [0, 0, 0])
+		velocity = Vector3(way[0], way[1], way[2])
+		return
 	type = details.get("authoring", {}).get("light_type", "SphereLight")
 	radius = maxf(float(properties.get("inputs:radius", 0.5)), 0)
 	width = maxf(float(properties.get("inputs:width", 1)), 0)
@@ -59,6 +66,12 @@ func paths(guide_size: float) -> Array:
 	match type:
 		"SphereLight", "SpotLight":
 			for axis in range(3): _ring(result, axis, radius)
+		"Effect":
+			# Where it leaves, and the way its jet goes.
+			for axis in range(3): _ring(result, axis, radius)
+			if velocity.length() > 0:
+				var side := velocity.cross(Vector3.UP if absf(velocity.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
+				_arrow(result, Vector3.ZERO, velocity.normalized() * reach, side)
 		"RectLight":
 			var x := width * 0.5
 			var y := height * 0.5

@@ -656,8 +656,27 @@ Json light_json(const UsdPrim& prim, const GfMatrix4d& world, Json& warnings) {
   return light;
 }
 
+// OpenRemix's fire, smoke and steam, as its usd/scene.cpp emitter_json. Empty:
+// turned off, or of a kind the runtime does not know.
+Json emitter_json(const UsdPrim& prim, const GfMatrix4d& world, Json& warnings) {
+  const auto kind = attribute(prim, "openremix:flow:kind", TfToken()).GetString();
+  if (!attribute(prim, "openremix:flow:enabled", true)) return {};
+  if (kind != "fire" && kind != "smoke" && kind != "steam") {
+    warnings.push_back(prim.GetPath().GetString() + ": openremix:flow:kind \"" + kind + "\" is not fire, smoke or steam");
+    return {};
+  }
+  const auto velocity = attribute(prim, "openremix:flow:velocity", GfVec3f(0));
+  return {{"id", prim.GetPath().GetString()}, {"source_path", source_path(prim)}, {"transform", matrix_json(world)}, {"kind", kind},
+    {"radius", attribute(prim, "openremix:flow:radius", 10.f)}, {"strength", attribute(prim, "openremix:flow:strength", 1.f)},
+    {"shade", attribute(prim, "openremix:flow:shade", kind == "smoke" ? .3f : 1.f)}, {"velocity", {velocity[0], velocity[1], velocity[2]}}};
 }
 
+}
+
+bool is_flow_emitter(const UsdPrim& prim) {
+  const auto kind = prim.GetAttribute(TfToken("openremix:flow:kind"));
+  return kind && kind.HasAuthoredValue() && UsdGeomXformable(prim);
+}
 std::string resolved_texture_path(const UsdPrim& prim, const char* name) {
   Json warnings = Json::array();
   return texture(prim, name, warnings);
@@ -675,6 +694,10 @@ Json compose_lights(const UsdStageRefPtr& stage, uint64_t revision) {
   Json result{{"revision", revision}, {"lights", Json::array()}, {"warnings", Json::array()}};
   UsdGeomXformCache transforms(UsdTimeCode::EarliestTime());
   for (auto prim : UsdPrimRange::Stage(stage, UsdTraverseInstanceProxies())) {
+    if (is_flow_emitter(prim) && UsdGeomImageable(prim).ComputeVisibility() != UsdGeomTokens->invisible) {
+      if (auto emitter = emitter_json(prim, transforms.GetLocalToWorldTransform(prim), result["warnings"]); !emitter.empty())
+        result["emitters"].push_back(std::move(emitter));
+    }
     // Mesh emitters take the geometry branch in compose_scene as well.
     if (!UsdLuxLightAPI(prim) || prim.IsA<UsdGeomMesh>() || UsdGeomImageable(prim).ComputeVisibility() == UsdGeomTokens->invisible) continue;
     result["lights"].push_back(light_json(prim, transforms.GetLocalToWorldTransform(prim), result["warnings"]));
@@ -768,6 +791,8 @@ Json compose_scene(const UsdStageRefPtr& stage, uint64_t revision) {
       } catch (const std::exception& error) { result["warnings"].push_back(path + ": " + error.what()); }
     } else if (auto light = UsdLuxLightAPI(prim)) {
       result["lights"].push_back(light_json(prim, world, result["warnings"]));
+    } else if (is_flow_emitter(prim)) {
+      if (auto emitter = emitter_json(prim, world, result["warnings"]); !emitter.empty()) result["emitters"].push_back(std::move(emitter));
     } else if (auto camera = UsdGeomCamera(prim)) {
       result["cameras"].push_back({{"id", path}, {"transform", matrix_json(world)},
         {"focal_length", attribute(prim, "focalLength", 50.f)}, {"horizontal_aperture", attribute(prim, "horizontalAperture", 20.955f)}});

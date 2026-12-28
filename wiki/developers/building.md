@@ -66,6 +66,23 @@ This writes `dist/OpenToolkit-windows-x86_64`, started with `OpenToolkit.cmd`. T
 
 The **Build** workflow (`.github/workflows/build.yml`) does the same on every push to `master` and every pull request, and uploads the package as an artifact.
 
+### Windows, from Linux
+
+`scripts/cross_windows.py` compiles this checkout's extension, workers and (with `--test`) native tests for Windows on
+Linux, and puts them, with `app/`, into an unpacked Windows package. The package (CI's `OpenToolkit-windows-x86_64`)
+brings the Godot editor, the C++ runtime and both preview runtimes. It needs OpenRemix cross-built for Windows once: its
+`_work/deps/xwin` holds the Windows SDK, OpenUSD and oneTBB.
+
+```sh
+python scripts/cross_windows.py --test    # ../OpenRemix, ../dxvk-remix and ../OpenToolkit-windows by default
+scripts/run_windows.sh --project=/path/to/project.usda
+```
+
+`run_windows.sh` starts the editor under Steam's Proton 11.0, with DLSS. `REMIX_PLUS=<dxvk-remix>/_output/d3d9.dll` runs
+your own Remix Plus build in the viewport, and `OPENREMIX=<folder>/remix.dll` your own OpenRemix. `cross_windows.py
+--openremix-runtime <folder>` and `--remix-plus-runtime <folder>` put such a build into the package for good. Settings and the Proton
+prefix stay in the package's `data/`. Delete `build-windows/` to start over.
+
 ### Linux
 
 To assemble a portable archive (x86_64):

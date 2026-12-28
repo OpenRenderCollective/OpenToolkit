@@ -4,6 +4,14 @@
 
 Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix API 1.12.
 
+### Fire, smoke and steam (OpenRemix and Remix Plus)
+
+- **Add effect** places a fire, smoke or steam on any captured mesh or light: the runtime simulates them as fluids, in the
+  viewport and in game. Radius, strength, shade, a jet's velocity and the distance they work within are in the
+  inspector; the viewport marks them, shows their size and their jet, and previews drags live.
+- They are plain `openremix:flow:*` attributes on an `Xform`, which RTX Remix ignores. Remix Plus needs a build
+  with `rtx.flow.enable`; the viewport turns it on, a game needs it in its `rtx.conf`.
+
 ### Remix Plus materials
 
 - Energy-conserving BSDF (OpenPBR): the per-material opt-in (`inputs:bsdf_model`), diffuse roughness, specular

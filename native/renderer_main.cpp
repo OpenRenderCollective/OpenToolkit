@@ -3,6 +3,7 @@
 #include "render_settings.h"
 #include "openremix/remix_editor_ext.h"
 #include "openremix/remix_native_ext.h"
+#include "openremix/remix_physics_ext.h"
 #include "openremix/remix_reconstruction_ext.h"
 #include "alpha_state.h"
 #include "render_categories.h"
@@ -229,6 +230,9 @@ public:
       ray_reconstruction_ = dlss_ && (features.availableFeatures & REMIXAPI_FEATURE_DLSS_RAY_RECONSTRUCTION_BIT) != 0;
     }
 #endif
+    // OpenRemix and Remix Plus simulate fire, smoke and steam through the same functions.
+    emit_sources_ = reinterpret_cast<PFN_remixapi_EmitVolumeSourcesEXT>(symbol("remixapi_EmitVolumeSourcesEXT"));
+    query_physics_ = reinterpret_cast<PFN_remixapi_GetPhysicsCapabilitiesEXT>(symbol("remixapi_GetPhysicsCapabilitiesEXT"));
     if (openremix_) {
       auto backend = reinterpret_cast<PFN_remixapi_GetBackendCapabilitiesEXT>(symbol("remixapi_GetBackendCapabilitiesEXT"));
       auto reconstruction = reinterpret_cast<remixapi_ErrorCode (*)(remixapi_ReconstructionDiagnosticsEXT*)>(symbol("remixapi_GetReconstructionDiagnosticsEXT"));
@@ -443,6 +447,7 @@ public:
     for (const auto& material : materials_) api_.DestroyMaterial(material.second);
     meshes_.clear(); lights_.clear(); materials_.clear(); instances_.clear(); blend_states_.clear();
     mesh_cache_.clear(); instance_origins_.clear(); light_origins_.clear(); previewed_lights_.clear(); moving_instances_.clear();
+    emitters_.clear(); emitter_previews_.clear();
   }
   void scene(const Json& scene) {
     require_running();
@@ -453,6 +458,8 @@ public:
     // OpenRemix's scene scale is metres per unit: subsurface radii, denoiser
     // hit distances and guiding cells follow the project's units.
     else checked(api_.SetConfigVariable("rtx.native.pathtrace.sceneScale", std::to_string(meters_per_unit).c_str()), "Set USD scene scale");
+    // Which way flames and smoke rise.
+    if (openremix_) checked(api_.SetConfigVariable("rtx.native.pathtrace.volumetricUpAxis", scene.value("up_axis", std::string("Z")) == "Y" ? "1" : "2"), "Set USD up axis");
     // Light handles are the light hashes, and Remix applies DestroyLight only at
     // the next Present. Destroying a light that this scene creates again would
     // remove the new light, so only lights missing from the new scene go.
@@ -469,6 +476,7 @@ public:
       for (auto& m : scene.at("materials")) material(m);
       for (auto& m : scene.at("meshes")) mesh(m, scene.at("prototypes"));
       for (auto& light : scene.at("lights")) add_light(light);
+      set_emitters(scene);
       destroy_replaced();
       revision_ = scene.at("revision").get<uint64_t>();
       geometry_revision_ = scene.value("geometry_revision", revision_);
@@ -519,6 +527,7 @@ public:
     }
     for (const auto& item : previous) { checked(api_.DestroyLight(lights_[item.second]), "DestroyLight"); ++removed; }
     lights_ = std::move(next); light_origins_ = std::move(origins); previewed_lights_.clear();
+    set_emitters(request); emitter_previews_.clear();
     revision_ = revision;
     return {{"revision", revision_}, {"updated", updated}, {"removed", removed}};
   }
@@ -555,6 +564,10 @@ public:
       // Always transform the baseline, so preview deltas never accumulate.
       lights_[i] = create_light(light_origins_[i], transformed(delta, transform(light_origins_[i].at("transform"))));
       previewed_lights_.insert(light_origins_[i].at("id").get<std::string>());
+      ++updated;
+    }
+    for (const auto& emitter : emitters_) if (const auto id = emitter.at("id").get<std::string>(); matches(id)) {
+      emitter_previews_[id] = transformed(delta, transform(emitter.at("transform")));
       ++updated;
     }
     return {{"updated", updated}};
@@ -646,6 +659,7 @@ public:
       checked(api_.DrawInstance(&instance), "DrawInstance");
     }
     for (auto light : lights_) checked(api_.DrawLightInstance(light), "DrawLightInstance");
+    emit_effects();
 #ifdef _WIN32
     // Ask the frame relay for one copy, unless one it made is still to be reported.
     if (relay_counters_ != INVALID_HANDLE_VALUE && relay_reported_ == relay_requested_) relay_counter(0, ++relay_requested_, true);
@@ -1076,6 +1090,52 @@ private:
       lights_.push_back(light); light_origins_.push_back(data);
     }
   }
+  // Remix Plus has its simulations off until something asks for them.
+  void set_emitters(const Json& scene) {
+    emitters_ = scene.value("emitters", Json::array());
+    if (emitters_.empty() || openremix_ || !emit_sources_ || effects_enabled_) return;
+    effects_enabled_ = true;
+    if (api_.SetConfigVariable("rtx.flow.enable", "True") != REMIXAPI_ERROR_CODE_SUCCESS) std::cerr << "The runtime has no rtx.flow.enable; its fire and smoke stay off\n";
+  }
+  // The scene's fire, smoke and steam, for this frame, as OpenRemix's
+  // usd/submission.cpp and scene/physics.cpp hand on a mod's. Nothing where the
+  // runtime has no such effects.
+  void emit_effects() {
+    if (emitters_.empty() || !emit_sources_ || !query_physics_) return;
+    remixapi_PhysicsCapabilitiesEXT caps{}; caps.sType = REMIXAPI_STRUCT_TYPE_PHYSICS_CAPABILITIES_EXT;
+    if (query_physics_(&caps) != REMIXAPI_ERROR_CODE_SUCCESS) return;
+    std::vector<remixapi_VolumeSourceEXT> sources;
+    std::vector<remixapi_VolumeSourceShadeEXT> shades(emitters_.size());
+    for (size_t i = 0; i < emitters_.size(); ++i) {
+      const auto& data = emitters_[i];
+      const auto id = data.at("id").get<std::string>();
+      const bool fire = data.at("kind") == "fire";
+      if (!(caps.flags & (fire ? REMIXAPI_PHYSICS_FLAME_SOURCES_EXT : REMIXAPI_PHYSICS_VAPOUR_SOURCES_EXT))) continue;
+      const auto preview = emitter_previews_.find(id);
+      const auto matrix = preview == emitter_previews_.end() ? transform(data.at("transform")) : preview->second;
+      remixapi_VolumeSourceEXT source{}; source.sType = REMIXAPI_STRUCT_TYPE_VOLUME_SOURCE_EXT;
+      source.flags = fire ? REMIXAPI_VOLUME_SOURCE_FLAME_EXT : REMIXAPI_VOLUME_SOURCE_VAPOUR_EXT;
+      float size = 0, velocity[3]{};
+      for (int row = 0; row < 3; ++row) for (int col = 0; col < 3; ++col) {
+        size += matrix.matrix[row][col] * matrix.matrix[row][col];
+        velocity[row] += matrix.matrix[row][col] * data.at("velocity")[col].get<float>();
+      }
+      source.position = {matrix.matrix[0][3], matrix.matrix[1][3], matrix.matrix[2][3]};
+      source.velocity = {velocity[0], velocity[1], velocity[2]};
+      // (Vapour takes half a sprite's size, whose smoke fills 0.39 of it: the
+      // runtimes' rtx.native.physics.flow.spriteScale and rtx.flow.explosion.spriteScale.)
+      source.radius = data.at("radius").get<float>() * std::sqrt(size / 3) / (fire ? 1.f : .39f);
+      source.density = std::clamp(data.at("strength").get<float>(), 0.f, 4.f);
+      source.group = hash64("effect:" + id) | 1;
+      if (!(source.radius > 0) || !std::isfinite(source.radius)) continue;
+      if (!fire) {
+        shades[i] = {REMIXAPI_STRUCT_TYPE_VOLUME_SOURCE_SHADE_EXT, nullptr, std::clamp(data.at("shade").get<float>(), 0.f, 1.f)};
+        source.pNext = &shades[i];
+      }
+      sources.push_back(source);
+    }
+    if (!sources.empty()) emit_sources_(sources.data(), uint32_t(sources.size()));
+  }
   remixapi_LightHandle create_light(const Json& data, const remixapi_Transform& matrix) {
     remixapi_LightInfo info{}; info.sType = REMIXAPI_STRUCT_TYPE_LIGHT_INFO;
     info.hash = hash64(data.at("id").get<std::string>() + ":" + data.at("type").get<std::string>());
@@ -1141,6 +1201,11 @@ private:
   remixapi_HMODULE library_{};
   PFN_remixapi_GetBackendCapabilitiesEXT query_backend_ = nullptr;
   PFN_remixapi_GetDenoisingStatisticsEXT query_denoising_ = nullptr;
+  PFN_remixapi_EmitVolumeSourcesEXT emit_sources_ = nullptr;
+  PFN_remixapi_GetPhysicsCapabilitiesEXT query_physics_ = nullptr;
+  Json emitters_ = Json::array(); // of fire, smoke and steam
+  bool effects_enabled_ = false; // rtx.flow.enable was set
+  std::map<std::string, remixapi_Transform> emitter_previews_;
   PFN_remixapi_GetSharcStatisticsEXT query_sharc_ = nullptr;
   PFN_remixapi_GetShadowStatisticsEXT query_shadows_ = nullptr;
   PFN_remixapi_GetLocalLightStatisticsEXT query_local_lights_ = nullptr;

@@ -14,6 +14,7 @@ signal transform_committed(path: String, matrix: Array)
 signal duplicate_for_transform_requested(path: String, handle: int, position: Vector2)
 signal parent_picked(path: String, parent: String)
 signal parent_pick_ended
+const EMITTER_COLORS := {"fire": Color("ff8a3c"), "smoke": Color("8b949c"), "steam": Color("dfe8ee")}
 var gizmo := TransformGizmo.new()
 var skeleton_overlay := SkeletonOverlay.new()
 var parent_pick_path := ""
@@ -418,7 +419,7 @@ func frame_selection(all := false) -> void:
 			continue
 		minimum = minimum.min(entry.bounds.position)
 		maximum = maximum.max(entry.bounds.end)
-	for light in scene.get("lights", []):
+	for light in scene.get("lights", []) + scene.get("emitters", []):
 		if not all and light.id != selected_path and light.get("source_path", "") != selected_path: continue
 		var transform := TransformGizmo.from_array(light.transform)
 		# Use a nonzero extent for directional lights and tiny point emitters.
@@ -456,6 +457,11 @@ func _draw() -> void:
 		var point := _project(gizmo.world.origin if gizmo.active and light.id == gizmo.path else _world(light.transform, [0, 0, 0]))
 		if point.is_finite():
 			draw_circle(point, 5, Color("f2d28b"), false, 1.5, true)
+	for emitter in scene.get("emitters", []):
+		var point := _project(gizmo.world.origin if gizmo.active and emitter.id == gizmo.path else _world(emitter.transform, [0, 0, 0]))
+		if point.is_finite():
+			var color: Color = EMITTER_COLORS.get(emitter.kind, Color.WHITE)
+			draw_colored_polygon(PackedVector2Array([point + Vector2(0, -8), point + Vector2(5, 1), point + Vector2(0, 6), point + Vector2(-5, 1)]), color)
 	gizmo.draw()
 	var help := "Orbit · Right/middle drag: orbit · Wheel: zoom · F: frame"
 	if camera_mode == CameraMode.DRONE:
@@ -498,7 +504,7 @@ func _line(a: Vector3, b: Vector3, color: Color, width := 1.0) -> void:
 	if points.size() == 2: draw_line(points[0], points[1], color, width, true)
 
 func _pick(position: Vector2) -> String:
-	for light in scene.get("lights", []):
+	for light in scene.get("lights", []) + scene.get("emitters", []):
 		if position.distance_to(_project(_world(light.transform, [0, 0, 0]))) < 12:
 			return light.id
 	var ray := _ray(position)
@@ -585,6 +591,12 @@ func placement_transform(pose: Transform3D, hit: Dictionary, details: Dictionary
 		if is_finite(lowest): clearance = -lowest
 	pose.origin = hit.position + normal * (clearance + 0.01 / float(scene.get("meters_per_unit", 1)))
 	return pose
+
+# Fire and smoke stand upright, whatever they stand on.
+func effect_spawn_transform(properties: Dictionary) -> Transform3D:
+	var hit := surface_at(_view_rect().get_center())
+	var origin: Vector3 = center if hit.is_empty() else hit.position + hit.normal * float(properties.get("openremix:flow:radius", 0)) * 0.5
+	return Transform3D(Basis.IDENTITY, origin)
 
 func light_spawn_transform(type: String, properties: Dictionary) -> Transform3D:
 	var position := _view_rect().get_center()

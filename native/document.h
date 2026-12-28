@@ -77,6 +77,9 @@ private:
   Json mesh_replacement(const std::string& path) const;
   std::string revert_mesh(const std::string& path);
   std::string add_light(const Json& request);
+  std::string add_flow_emitter(const Json& request);
+  std::string place_asset(const std::string& path, const std::string& selected, const std::string& anchor, const Json& request);
+  Json flow_emitter_defaults(const std::string& kind) const;
   Json light_defaults(const std::string& type) const;
   void replace_material(const Json& request);
   void mutate(const Json& request, Json& result);
@@ -108,6 +111,9 @@ private:
 
 Json compose_scene(const pxr::UsdStageRefPtr& stage, uint64_t revision);
 Json compose_lights(const pxr::UsdStageRefPtr& stage, uint64_t revision);
+// An emitter of OpenRemix's fire, smoke or steam: an Xform that authors
+// openremix:flow:kind (OpenRemix docs/features/usd-mods.md).
+bool is_flow_emitter(const pxr::UsdPrim& prim);
 std::vector<pxr::UsdPrim> material_meshes(const pxr::UsdPrim& material);
 Json describe_authoring(const pxr::UsdPrim& prim, const pxr::SdfLayerHandle& edit_layer);
 Json compose_material(const pxr::UsdPrim& prim);
