@@ -48,7 +48,7 @@ Step-by-step guides for every tool and panel in OpenToolkit.
 
     ---
 
-    Place simulated fluid effects on captured meshes, for games running OpenRemix.
+    Place simulated fluid effects on captured meshes, for games running OpenRemix or Remix Plus.
 
     [Read guide](fire-smoke-steam.md)
 

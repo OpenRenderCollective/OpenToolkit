@@ -16,7 +16,7 @@ OpenToolkit is a focused alternative to NVIDIA's [toolkit-remix](https://github.
 - **Ingest models and textures with drag-and-drop:** Import `.usd`, `.usda`, `.usdc`, `.gltf`, `.glb`, `.fbx`, and `.obj` models (preserving second UV sets `primvars:st1`) plus `.png`, `.jpg`, `.tga`, `.exr`, `.hdr`, and `.dds` textures into a searchable Asset Library with auto-generated thumbnails.
 - **Author full PBR and Remix Plus materials:** Edit AperturePBR Opaque and Translucent materials alongside Remix Plus extensions: Energy-Conserving BSDF (OpenPBR), clear coat, pearlescent tint, fuzz, dielectric specular, specular occlusion, texture transforms, emission-only sprite sheets, DLSS control masks, and all 25 Remix mesh categories.
 - **Design lighting with fog/haze and gobo controls:** Spawn Sphere, Spot, Rect, Disk, Cylinder, Distant, and Dome lights with live 3D guides, parent them to captured meshes, control volumetric fog/haze visibility (`inputs:volumetric_radiance_scale`), and author sphere-light gobos.
-- **Add fire, smoke, and steam:** Place simulated fluid effects on any captured mesh, with live preview in the OpenRemix viewport (OpenRemix only).
+- **Add fire, smoke, and steam:** Place simulated fluid effects on any captured mesh, with live preview in the viewport (OpenRemix and Remix Plus).
 - **Build Remix Logic graphs visually:** Edit OmniGraph logic networks in the built-in **Logic** tab with all 80 Remix Plus components, autocomplete for the runtime's 1,785 options and its game values, inline value editors, frames, undo/redo, and live validation.
 - **Live-link to a running game:** Link your project directly to a game's `rtx-remix/mods` folder so edits, undo, and redo hot-reload in game automatically without overwriting existing mods.
 

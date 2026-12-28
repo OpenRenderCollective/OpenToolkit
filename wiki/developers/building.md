@@ -79,7 +79,8 @@ scripts/run_windows.sh --project=/path/to/project.usda
 ```
 
 `run_windows.sh` starts the editor under Steam's Proton 11.0, with DLSS. `REMIX_PLUS=<dxvk-remix>/_output/d3d9.dll` runs
-your own Remix Plus build in the viewport, and `OPENREMIX=<folder>/remix.dll` your own OpenRemix. Settings and the Proton
+your own Remix Plus build in the viewport, and `OPENREMIX=<folder>/remix.dll` your own OpenRemix. `cross_windows.py
+--openremix-runtime <folder>` and `--remix-plus-runtime <folder>` put such a build into the package for good. Settings and the Proton
 prefix stay in the package's `data/`. Delete `build-windows/` to start over.
 
 ### Linux

@@ -7,6 +7,7 @@ var app: Control
 var directory: String
 var deadline := 0
 var frames := 0
+var runtime := "OpenRemix"
 
 func _initialize() -> void: run.call_deferred()
 
@@ -41,13 +42,16 @@ func different(a: Image, b: Image) -> int:
 		if absf(a.get_pixel(x, y).get_luminance() - b.get_pixel(x, y).get_luminance()) > 0.04: count += 1
 	return count
 
+func settings() -> void:
+	app.render_settings.select_renderer("openremix")
+	app.render_settings.save_settings({"backend": "pathtrace", "upscaler": "none", "ray_reconstruction": false, "width": 640, "height": 360})
+
 func run() -> void:
 	directory = ProjectSettings.globalize_path("res://../.work/openremix-flow/%d" % Time.get_ticks_usec())
 	deadline = Time.get_ticks_msec() + 900000
 	app = load("res://main.tscn").instantiate()
 	app.render_settings = Settings.new(directory.path_join("settings.json"))
-	app.render_settings.select_renderer("openremix")
-	app.render_settings.save_settings({"backend": "pathtrace", "upscaler": "none", "ray_reconstruction": false, "width": 640, "height": 360})
+	settings()
 	root.add_child(app)
 	app.renderer.response_received.connect(func(value: Dictionary): if not value.get("ok", false): fail(str(value)))
 	app.renderer.frame_presented.connect(func(_context: Dictionary): frames += 1)
@@ -78,5 +82,5 @@ func run() -> void:
 	out.save_png(directory.path_join("out.png"))
 	print("After: %d fiery, %d differ from before" % [fiery(out), different(before, out)])
 	if fiery(out) > fiery(before) + 30: fail("A fire turned off still burns"); return
-	print("OpenRemix effects passed: " + directory)
+	print(runtime + " effects passed: " + directory)
 	app.renderer.stop_worker(); quit(0)

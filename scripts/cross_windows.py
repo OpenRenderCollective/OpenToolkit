@@ -37,6 +37,8 @@ def main():
                         help="OpenRemix's _work/deps/xwin")
     parser.add_argument("--remix-plus-source", type=Path, default=ROOT.parent / "dxvk-remix", help="Remix Plus checkout, for its API headers")
     parser.add_argument("--package", type=Path, default=ROOT.parent / "OpenToolkit-windows", help="The unpacked Windows package to update")
+    parser.add_argument("--openremix-runtime", type=Path, help="A Windows OpenRemix build (its _work/dist/windows/openremix) to put into the package")
+    parser.add_argument("--remix-plus-runtime", type=Path, help="A Remix Plus build (its _output) to put into the package")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 4, 12))
     parser.add_argument("--test", action="store_true", help="Also build the native tests and run them under Wine")
     args = parser.parse_args()
@@ -80,6 +82,10 @@ def main():
     shutil.copytree(deps / "usd/lib/usd", package / "app/bin/usd", dirs_exist_ok=True)
     for name in ["remix-renderer.exe", "remix-renderer-plus.exe"]:
         newer_copy(BUILD / "editor" / name, package / "build" / name)
+    if args.openremix_runtime:
+        run("rsync", "-a", "--exclude=*.pdb", f"{args.openremix_runtime.resolve()}/", f"{package / 'runtime/openremix'}/")
+    if args.remix_plus_runtime:
+        run("rsync", "-a", "--exclude=*.pdb", "--exclude=rtx-remix", f"{args.remix_plus_runtime.resolve()}/", f"{package / 'runtime/remix-plus'}/")
     print(f"Updated {package}: scripts/run_windows.sh")
     if args.test:
         tests = sorted((BUILD / "editor").glob("*_tests.exe"))

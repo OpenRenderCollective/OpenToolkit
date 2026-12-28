@@ -38,7 +38,7 @@ int main() {
     size_t fields = 0;
     for (const auto& field : details.at("fields")) if (field.at("property").get<std::string>().rfind("openremix:flow:", 0) == 0) {
       ++fields;
-      check(field.at("runtimes") == Json::array({"openremix"}) && !field.at("tooltip").get<std::string>().empty(), "Effect fields must name their runtime");
+      check(field.at("runtimes") == Json::array({"openremix", "remix_plus"}) && !field.at("tooltip").get<std::string>().empty(), "Effect fields must name their runtime");
       check(field.at("property") != "openremix:flow:shade", "A fire has no shade");
     }
     check(fields == 6, "An effect's fields are missing");

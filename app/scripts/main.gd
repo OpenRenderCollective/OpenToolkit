@@ -288,7 +288,7 @@ func _build_ui() -> void:
 	lights.get_popup().id_pressed.connect(func(id: int): _spawn_light(types[id]))
 	var effects := MenuButton.new()
 	effects.text = "Add effect ▾"
-	effects.tooltip_text = "Fire, smoke and steam, simulated as fluids. Shown by OpenRemix, in the viewport and in game."
+	effects.tooltip_text = "Fire, smoke and steam, simulated as fluids. Shown by OpenRemix and Remix Plus, in the viewport and in game."
 	effects.flat = false
 	_make_flat(effects)
 	toolbar.add_child(effects)

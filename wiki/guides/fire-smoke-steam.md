@@ -1,9 +1,9 @@
 # Fire, Smoke, and Steam
 
-Put real fluid effects in your mod: fire that licks and gives light, chimney smoke that drifts, steam that jets from a pipe. They are simulated in 3D by NVIDIA Flow inside OpenRemix, so they cast shadows, flow around walls, and part when something moves through them.
+Put real fluid effects in your mod: fire that licks and gives light, chimney smoke that drifts, steam that jets from a pipe. They are simulated in 3D by NVIDIA Flow inside OpenRemix and Remix Plus, so they cast shadows, flow around walls, and part when something moves through them.
 
-!!! note "OpenRemix only"
-    Effects show in the OpenRemix viewport and in games running OpenRemix. RTX Remix and Remix Plus ignore them, so a mod with effects still works there, without the effects.
+!!! note "OpenRemix and Remix Plus"
+    Effects show in the viewport and in games running OpenRemix or a Remix Plus with NVIDIA Flow. In Remix Plus they are off by default: put `rtx.flow.enable = True` into the game's `rtx.conf` (the viewport turns them on by itself), and place them on meshes, not on lights. RTX Remix ignores them, so a mod with effects still works there, without the effects.
 
 ## Adding an Effect
 

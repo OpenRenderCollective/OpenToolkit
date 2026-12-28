@@ -230,13 +230,14 @@ public:
       ray_reconstruction_ = dlss_ && (features.availableFeatures & REMIXAPI_FEATURE_DLSS_RAY_RECONSTRUCTION_BIT) != 0;
     }
 #endif
+    // OpenRemix and Remix Plus simulate fire, smoke and steam through the same functions.
+    emit_sources_ = reinterpret_cast<PFN_remixapi_EmitVolumeSourcesEXT>(symbol("remixapi_EmitVolumeSourcesEXT"));
+    query_physics_ = reinterpret_cast<PFN_remixapi_GetPhysicsCapabilitiesEXT>(symbol("remixapi_GetPhysicsCapabilitiesEXT"));
     if (openremix_) {
       auto backend = reinterpret_cast<PFN_remixapi_GetBackendCapabilitiesEXT>(symbol("remixapi_GetBackendCapabilitiesEXT"));
       auto reconstruction = reinterpret_cast<remixapi_ErrorCode (*)(remixapi_ReconstructionDiagnosticsEXT*)>(symbol("remixapi_GetReconstructionDiagnosticsEXT"));
       auto denoising = reinterpret_cast<PFN_remixapi_GetDenoisingCapabilitiesEXT>(symbol("remixapi_GetDenoisingCapabilitiesEXT"));
       query_backend_ = backend; query_reconstruction_ = reconstruction;
-      emit_sources_ = reinterpret_cast<PFN_remixapi_EmitVolumeSourcesEXT>(symbol("remixapi_EmitVolumeSourcesEXT"));
-      query_physics_ = reinterpret_cast<PFN_remixapi_GetPhysicsCapabilitiesEXT>(symbol("remixapi_GetPhysicsCapabilitiesEXT"));
       query_denoising_ = reinterpret_cast<PFN_remixapi_GetDenoisingStatisticsEXT>(symbol("remixapi_GetDenoisingStatisticsEXT"));
       query_sharc_ = reinterpret_cast<PFN_remixapi_GetSharcStatisticsEXT>(symbol("remixapi_GetSharcStatisticsEXT"));
       query_shadows_ = reinterpret_cast<PFN_remixapi_GetShadowStatisticsEXT>(symbol("remixapi_GetShadowStatisticsEXT"));
@@ -475,7 +476,7 @@ public:
       for (auto& m : scene.at("materials")) material(m);
       for (auto& m : scene.at("meshes")) mesh(m, scene.at("prototypes"));
       for (auto& light : scene.at("lights")) add_light(light);
-      emitters_ = scene.value("emitters", Json::array());
+      set_emitters(scene);
       destroy_replaced();
       revision_ = scene.at("revision").get<uint64_t>();
       geometry_revision_ = scene.value("geometry_revision", revision_);
@@ -526,7 +527,7 @@ public:
     }
     for (const auto& item : previous) { checked(api_.DestroyLight(lights_[item.second]), "DestroyLight"); ++removed; }
     lights_ = std::move(next); light_origins_ = std::move(origins); previewed_lights_.clear();
-    emitters_ = request.value("emitters", Json::array()); emitter_previews_.clear();
+    set_emitters(request); emitter_previews_.clear();
     revision_ = revision;
     return {{"revision", revision_}, {"updated", updated}, {"removed", removed}};
   }
@@ -1089,6 +1090,13 @@ private:
       lights_.push_back(light); light_origins_.push_back(data);
     }
   }
+  // Remix Plus has its simulations off until something asks for them.
+  void set_emitters(const Json& scene) {
+    emitters_ = scene.value("emitters", Json::array());
+    if (emitters_.empty() || openremix_ || !emit_sources_ || effects_enabled_) return;
+    effects_enabled_ = true;
+    if (api_.SetConfigVariable("rtx.flow.enable", "True") != REMIXAPI_ERROR_CODE_SUCCESS) std::cerr << "The runtime has no rtx.flow.enable; its fire and smoke stay off\n";
+  }
   // The scene's fire, smoke and steam, for this frame, as OpenRemix's
   // usd/submission.cpp and scene/physics.cpp hand on a mod's. Nothing where the
   // runtime has no such effects.
@@ -1115,7 +1123,7 @@ private:
       source.position = {matrix.matrix[0][3], matrix.matrix[1][3], matrix.matrix[2][3]};
       source.velocity = {velocity[0], velocity[1], velocity[2]};
       // (Vapour takes half a sprite's size, whose smoke fills 0.39 of it: the
-      // runtime's rtx.native.physics.flow.spriteScale.)
+      // runtimes' rtx.native.physics.flow.spriteScale and rtx.flow.explosion.spriteScale.)
       source.radius = data.at("radius").get<float>() * std::sqrt(size / 3) / (fire ? 1.f : .39f);
       source.density = std::clamp(data.at("strength").get<float>(), 0.f, 4.f);
       source.group = hash64("effect:" + id) | 1;
@@ -1196,6 +1204,7 @@ private:
   PFN_remixapi_EmitVolumeSourcesEXT emit_sources_ = nullptr;
   PFN_remixapi_GetPhysicsCapabilitiesEXT query_physics_ = nullptr;
   Json emitters_ = Json::array(); // of fire, smoke and steam
+  bool effects_enabled_ = false; // rtx.flow.enable was set
   std::map<std::string, remixapi_Transform> emitter_previews_;
   PFN_remixapi_GetSharcStatisticsEXT query_sharc_ = nullptr;
   PFN_remixapi_GetShadowStatisticsEXT query_shadows_ = nullptr;
