@@ -1,0 +1,201 @@
+# Builds the editor on Linux and Windows and runs the tests that need no GPU
+# (bootstrap.py test: ctest, then the headless Godot tests). On Windows it then
+# uploads a ready-to-run package with the OpenRemix and Remix Plus runtimes,
+# which are downloaded from their releases (runtimes.lock.json), not built. No
+# Linux runtimes are published, so the Linux package stays local, as do the GPU
+# smoke tests.
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Remix Plus's API headers, for the Windows remix-renderer-plus worker and its
+  # tests: the commit the README and the Logic catalogue are checked against.
+  REMIX_PLUS_COMMIT: 1ee4a2c155a16ef676a984b01ba3a0d81e22b86f
+  # Hosted Windows runners have no Vulkan loader to link the extension against.
+  VULKAN_TAG: vulkan-sdk-1.4.341.0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+            editor-args: ""
+          - name: Windows
+            os: windows-2022
+            editor-args: --remix-plus-source .work/deps/remix-plus
+    steps:
+      # The patches and the CRLF fixtures must arrive byte for byte, here and in
+      # the dependency checkouts below.
+      - name: Keep line ends as committed
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config clang lld \
+            libx11-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libwayland-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libasound2-dev libpulse-dev libudev-dev libvulkan-dev
+
+      - name: Set up MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # OpenUSD, oneTBB and Assimp take most of an hour and change only with
+      # their pins. The key leaves out bootstrap.py, which changes with every
+      # new test: raise the version here when their build flags change.
+      - name: Restore OpenUSD, oneTBB and Assimp
+        id: deps
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .work/deps/tbb2021
+            .work/deps/usd
+            .work/deps/assimp
+            .work/deps/vulkan
+          key: deps-v1-${{ runner.os }}-${{ env.VULKAN_TAG }}-${{ hashFiles('dependencies.lock.json') }}
+
+      # Only the editor binary is kept: restore it before the sources are
+      # checked out around it.
+      - name: Restore Godot
+        id: godot
+        uses: actions/cache/restore@v4
+        with:
+          path: .work/deps/godot/bin
+          key: godot-v1-${{ runner.os }}-${{ hashFiles('dependencies.lock.json', 'patches/godot-external-frame.patch') }}
+
+      # Shallow checkouts at the pinned commits, where bootstrap.py expects them
+      # (it would clone Godot's whole history). Godot's sources are needed even
+      # with a cached binary, for the Vulkan headers the extension builds with.
+      # The Remix runtime is not built: the editor takes its API headers and
+      # materials, and the light colour test the patched USD helper.
+      - name: Fetch pinned sources
+        shell: bash
+        run: |
+          fetch() {
+            mkdir -p "$1"
+            git -C "$1" init -q
+            git -C "$1" fetch -q --depth 1 "$2" "$3"
+            git -C "$1" checkout -q --detach FETCH_HEAD
+          }
+          for name in godot godot-cpp remix; do
+            read -r url commit < <(python -c "import json, sys; item = json.load(open('dependencies.lock.json'))[sys.argv[1]]; print(item['url'], item['commit'])" "$name" | tr -d '\r')
+            fetch ".work/deps/$name" "$url" "$commit"
+          done
+          git -C .work/deps/remix apply "$PWD/patches/remix-usd-light-color.patch"
+          if [ "$RUNNER_OS" = Windows ]; then
+            fetch .work/deps/remix-plus https://github.com/RemixProjGroup/dxvk-remix.git "$REMIX_PLUS_COMMIT"
+          fi
+
+      - name: Build OpenUSD, oneTBB and Assimp
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: python scripts/bootstrap.py deps
+
+      - name: Build the Vulkan loader (Windows)
+        if: runner.os == 'Windows' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:PATH = "$PWD\.work\tools\venv\Scripts;$env:PATH"
+          $prefix = "$PWD\.work\deps\vulkan"
+          foreach ($name in 'Vulkan-Headers', 'Vulkan-Loader') {
+            git clone -q --depth 1 --branch $env:VULKAN_TAG "https://github.com/KhronosGroup/$name.git" ".work\src\$name"
+            cmake -S ".work\src\$name" -B ".work\build\$name" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$prefix" "-DCMAKE_PREFIX_PATH=$prefix"
+            cmake --build ".work\build\$name"
+            cmake --install ".work\build\$name"
+          }
+
+      # Saved before the later steps, so a failing test does not cost the hour again.
+      - name: Save OpenUSD, oneTBB and Assimp
+        if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .work/deps/tbb2021
+            .work/deps/usd
+            .work/deps/assimp
+            .work/deps/vulkan
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+      - name: Build Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: python scripts/bootstrap.py godot
+
+      - name: Save Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .work/deps/godot/bin
+          key: ${{ steps.godot.outputs.cache-primary-key }}
+
+      # Windows has no RPATH: the tests find the OpenUSD, oneTBB and Assimp
+      # DLLs on the PATH, and CMake the Vulkan loader through VULKAN_SDK.
+      # The tests write projects to the temporary folder beside captures in the
+      # checkout: the default one is on another drive, under an 8.3 short name.
+      - name: Point at the dependencies (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $deps = "$PWD\.work\deps"
+          "VULKAN_SDK=$deps\vulkan" >> $env:GITHUB_ENV
+          "TEMP=$env:RUNNER_TEMP", "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "$deps\usd\lib", "$deps\usd\bin", "$deps\tbb2021\bin", "$deps\assimp\bin", "$deps\vulkan\bin" >> $env:GITHUB_PATH
+
+      - name: Build the editor
+        run: python scripts/bootstrap.py editor ${{ matrix.editor-args }}
+
+      # Godot loads the extension's DLLs from its own folder, and a hosted
+      # runner has no vulkan-1.dll in System32 as a machine with a GPU driver has.
+      - name: Stage the Vulkan loader beside the extension (Windows)
+        if: runner.os == 'Windows'
+        run: Copy-Item .work\deps\vulkan\bin\vulkan-1.dll app\bin\
+
+      - name: Test
+        run: python scripts/bootstrap.py test
+
+      - name: Package with the prebuilt runtimes (Windows)
+        if: runner.os == 'Windows'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/bootstrap.py portable
+
+      # Loads both runtimes and runs the editor headless from a copy of the package.
+      - name: Test the package (Windows)
+        if: runner.os == 'Windows'
+        run: python scripts/test_portable_windows.py
+
+      - name: Upload the package (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenToolkit-windows-x86_64
+          path: dist/OpenToolkit-windows-x86_64
+          # app/.godot lists the extension for Godot to load.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

@@ -52,7 +52,23 @@ CMake and `scripts/bootstrap.py` detect these automatically.
 
 ## Portable Packaging
 
-To assemble a portable archive (Linux x86_64 only):
+### Windows
+
+From a Visual Studio x64 developer prompt, with the dependencies and Godot built:
+
+```sh
+python scripts/bootstrap.py editor --remix-plus-source <dxvk-remix checkout>
+python scripts/bootstrap.py portable
+python scripts/test_portable_windows.py --gpu
+```
+
+This writes `dist/OpenToolkit-windows-x86_64`, started with `OpenToolkit.cmd`. The checkout only supplies Remix Plus's API headers for the worker. The OpenRemix and Remix Plus runtimes are downloaded from the releases named in `runtimes.lock.json` and checked against their SHA-256: Remix Plus is pinned to a version, while OpenRemix publishes only a rolling nightly. `build-info.json` in the package records the exact versions. Without `--gpu`, the test needs no graphics card.
+
+The **Build** workflow (`.github/workflows/build.yml`) does the same on every push to `master` and every pull request, and uploads the package as an artifact.
+
+### Linux
+
+To assemble a portable archive (x86_64):
 
 ```sh
 python scripts/bootstrap.py portable

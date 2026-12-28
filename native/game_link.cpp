@@ -22,6 +22,12 @@ Json read_json(const fs::path& path) {
 
 void replace_file(const fs::path& source, const fs::path& target) {
 #ifdef _WIN32
+  // MoveFileExW cannot replace a directory symlink. Keep one that already points
+  // to the same place (a running game may be using it); else remove the link only.
+  if (fs::is_symlink(fs::symlink_status(target)) && fs::is_symlink(fs::symlink_status(source))) {
+    if (fs::read_symlink(target) == fs::read_symlink(source)) return;
+    if (GetFileAttributesW(target.c_str()) & FILE_ATTRIBUTE_DIRECTORY) fs::remove(target);
+  }
   if (!MoveFileExW(source.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
     throw std::runtime_error("Could not replace " + target.string());
 #else

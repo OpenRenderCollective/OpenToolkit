@@ -25,7 +25,7 @@ Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix
 - Clear coat and pearlescent tint: Remix Plus reads them from a mod as well as from the API. An unset coat roughness
   is 0.05, as in the runtime.
 - Dielectric specular and specular occlusion (`inputs:dielectric_specular`, `..._direct_only`,
-  `inputs:specular_occlusion_constant/_strength`): in game only, behind the runtime options that gate them.
+  `inputs:specular_occlusion_constant/_strength/_texture`): in game only, behind the runtime options that gate them.
 - Detail layers (a detail normal map and a masked layer on the second texture coordinate set, with vertex colour
   weights) on opaque materials, sent to the viewport as `remixapi_MaterialInfoOpaqueDetailLayersEXT` and its weights
   struct. The runtime does not read them from a mod yet: the inspector marks them "API only", and the USD names are a
@@ -33,6 +33,12 @@ Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix
 - Sky-lit particles reach the viewport (`remixapi_MaterialInfoOpaqueSkyLitParticleEXT`).
 - Animate Emission Only and the texture transform on glass and water too.
 - The thin-walled transmission and SCCR world-unit displacement tooltips describe what the runtime does.
+
+### Windows package
+
+- `bootstrap.py portable` works on Windows: a folder with the editor and prebuilt OpenRemix and Remix Plus runtimes,
+  also uploaded by the new Build workflow.
+- The Logic tab finds its components in a portable package; before, it looked for them in the build checkout.
 
 ### Remix Plus on Linux
 
@@ -56,6 +62,14 @@ Checked against Remix Plus (RemixProjGroup/dxvk-remix) `dev` at `1ee4a2c`, Remix
 - Every one of the 25 Remix categories on a mesh, with a tooltip each saying what it does and whether OpenRemix acts
   on it.
 - A material's Remix Flags (Ignore Material, Preload Textures), in game only.
+
+### Hide texture repetition (hex tiling)
+
+- "Hide Texture Repetition" on a material (under Filtering) or a mesh (under Remix Categories): Remix Plus then shows
+  the tiled texture as random patches that fade into each other, which hides the repeating grid. Written as
+  `remix_category:hex_tiling` on the meshes, where the runtime reads it. On a material it goes on every mesh of the
+  project and its capture that uses the material, as one undo step. Needs Remix Plus with API 1.13.
+- The viewport also takes the game's own list, `rtx.hexTilingTextures`.
 
 ### Lights in fog and haze
 

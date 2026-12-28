@@ -43,15 +43,8 @@ def dependencies(binary):
             re.findall(r"^\s*(\S+) => (/.+?) \(0x", output, re.MULTILINE)}
 
 
-def notices(bundle, openremix_source):
+def component_notices(bundle, sources):
     # Preserve component notices, including notices from bundled/static SDKs.
-    sources = {
-        "godot": DEPS / "godot", "godot-cpp": DEPS / "godot-cpp",
-        "OpenUSD": DEPS / "OpenUSD-25.11", "oneTBB": DEPS / "oneTBB-2021.13.0",
-        "assimp": DEPS / "assimp-6.0.2", "json": ROOT / "build/_deps/json-src",
-        "openremix": openremix_source,
-        "remix": DEPS / "remix", "remix-sdk": DEPS / "remix-sdk/sources",
-    }
     for name, source in sources.items():
         count = 0
         for directory, dirs, files in os.walk(source):
@@ -64,6 +57,16 @@ def notices(bundle, openremix_source):
                         count += 1
         if not count:
             raise RuntimeError(f"No license notices found for {name}: {source}")
+
+
+def notices(bundle, openremix_source):
+    component_notices(bundle, {
+        "godot": DEPS / "godot", "godot-cpp": DEPS / "godot-cpp",
+        "OpenUSD": DEPS / "OpenUSD-25.11", "oneTBB": DEPS / "oneTBB-2021.13.0",
+        "assimp": DEPS / "assimp-6.0.2", "json": ROOT / "build/_deps/json-src",
+        "openremix": openremix_source,
+        "remix": DEPS / "remix", "remix-sdk": DEPS / "remix-sdk/sources",
+    })
     sdl_notices = list((openremix_source / "subprojects").glob("SDL3-*/LICENSE.txt")) + [
         Path("/usr/share/licenses/sdl3/LICENSE"), Path("/usr/share/doc/libsdl3-0/copyright")]
     sdl_notice = next((path for path in sdl_notices if path.is_file()), None)
@@ -86,6 +89,23 @@ def notices(bundle, openremix_source):
     shutil.copytree(ROOT / "patches", bundle / "licenses/source-patches")
 
 
+def copy_application(bundle):
+    # Allowlist application code. app/ also contains private user projects,
+    # captures, previews and caches, which must never enter a release.
+    for filename in ("project.godot", "main.tscn", "remix_editor.gdextension"):
+        copy(ROOT / "app" / filename, bundle / "app" / filename)
+    for directory, suffixes in (("scripts", {".gd", ".uid", ".json"}), ("shaders", {".gdshader", ".uid"}),
+                                ("logic", {".ogn", ".json", ".txt"})):
+        for path in (ROOT / "app" / directory).rglob("*"):
+            if path.is_file() and path.suffix in suffixes:
+                copy(path, bundle / "app" / path.relative_to(ROOT / "app"))
+    # Godot's game runner loads extensions from this generated list. No
+    # editor import scan or workspace .godot cache is needed on first run.
+    (bundle / "app/.godot").mkdir()
+    (bundle / "app/.godot/extension_list.cfg").write_text("res://remix_editor.gdextension\n")
+    shutil.copytree(ROOT / "app/materials", bundle / "app/materials")
+
+
 def package(output, name, patchelf, openremix_source, openremix_library):
     output.mkdir(parents=True, exist_ok=True)
     engine = next(iter(sorted((DEPS / "godot/bin").glob("godot.*editor*x86_64*"))), None)
@@ -94,20 +114,8 @@ def package(output, name, patchelf, openremix_source, openremix_library):
     with tempfile.TemporaryDirectory(prefix="portable-", dir=ROOT / ".work") as temporary:
         bundle = Path(temporary) / name
         bundle.mkdir()
-        # Allowlist application code. app/ also contains private user projects,
-        # captures, previews and caches, which must never enter a release.
-        for filename in ("project.godot", "main.tscn", "remix_editor.gdextension"):
-            copy(ROOT / "app" / filename, bundle / "app" / filename)
-        for directory, suffixes in (("scripts", {".gd", ".uid", ".json"}), ("shaders", {".gdshader", ".uid"})):
-            for path in (ROOT / "app" / directory).rglob("*"):
-                if path.is_file() and path.suffix in suffixes:
-                    copy(path, bundle / "app" / path.relative_to(ROOT / "app"))
+        copy_application(bundle)
         copy(ROOT / "app/bin/libremix_editor.so", bundle / "app/bin/libremix_editor.so")
-        # Godot's game runner loads extensions from this generated list. No
-        # editor import scan or workspace .godot cache is needed on first run.
-        (bundle / "app/.godot").mkdir()
-        (bundle / "app/.godot/extension_list.cfg").write_text("res://remix_editor.gdextension\n")
-        shutil.copytree(ROOT / "app/materials", bundle / "app/materials")
         copy(engine, bundle / "bin/godot")
         for binary in ("remix-renderer", "remix-editor-cli"):
             destination = binary + ".bin" if binary == "remix-renderer" else binary

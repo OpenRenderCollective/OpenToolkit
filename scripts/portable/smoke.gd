@@ -58,11 +58,12 @@ func _run() -> void:
 		var imported: Dictionary = JSON.parse_string(result)
 		check(imported.get("ok", false), str(imported))
 	var dds := Image.new()
-	check(dds.load_dds_from_buffer(FileAccess.get_file_as_bytes(directory.path_join("assets/albedo/albedo.dds"))) == OK
+	check(dds.load_dds_from_buffer(FileAccess.get_file_as_bytes(directory.path_join("assets/albedo_albedo.dds"))) == OK
 		and dds.is_compressed() and dds.has_mipmaps() and dds.get_format() == Image.FORMAT_BPTC_RGBA,
 		"Bundled BC7 texture ingestion failed")
-	check(FileAccess.file_exists(directory.path_join("assets/albedo/materials/AperturePBR_Opacity.mdl")),
-		"Bundled MDL material modules were not ingested")
+	check(FileAccess.get_file_as_string(directory.path_join("assets/albedo.usda")).contains("@AperturePBR_Opacity.mdl@"),
+		"Ingested material does not reference the AperturePBR module")
+	check(FileAccess.file_exists(app.root_directory.path_join("app/materials/AperturePBR_Opacity.mdl")), "MDL material modules are not bundled")
 	var mesh_file := FileAccess.open(directory.path_join("triangle.obj"), FileAccess.WRITE)
 	mesh_file.store_string("v -1 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
 	mesh_file.close()
@@ -71,6 +72,10 @@ func _run() -> void:
 	check(ingested_mesh.has("asset"), "Bundled Assimp mesh ingestion failed")
 	request({"op": "save"})
 	app._open_project(project)
+	# The path compiled into the extension names the build checkout.
+	check(app.logic_editor.catalogue.size() > 0, "The Logic tab has no components")
+	var catalogue := request({"op": "logic_catalogue"})
+	check(str(catalogue.get("source", "")).begins_with(app.root_directory), "The Logic catalogue is not the bundled one: %s" % catalogue.get("source"))
 	if DisplayServer.get_name() == "headless":
 		print("Portable USD, extension, material ingestion and project reopen: ", "PASS" if failures == 0 else "FAIL")
 		quit(0 if failures == 0 else 1)

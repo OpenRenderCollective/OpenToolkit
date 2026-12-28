@@ -114,6 +114,7 @@ Json compose_lights(const pxr::UsdStageRefPtr& stage, uint64_t revision);
 // An emitter of OpenRemix's fire, smoke or steam: an Xform that authors
 // openremix:flow:kind (OpenRemix docs/features/usd-mods.md).
 bool is_flow_emitter(const pxr::UsdPrim& prim);
+std::vector<pxr::UsdPrim> material_meshes(const pxr::UsdPrim& material);
 Json describe_authoring(const pxr::UsdPrim& prim, const pxr::SdfLayerHandle& edit_layer);
 Json compose_material(const pxr::UsdPrim& prim);
 Json preview_asset(const fs::path& path);

@@ -19,6 +19,12 @@ template<class F> void rejects(F action, const char* message) {
 std::string text(const fs::path& path) {
   std::ifstream input(path); return {std::istreambuf_iterator<char>(input), {}};
 }
+// OpenUSD sees file times in whole seconds on Windows: a plain Reload() misses a
+// publication made within a second of the last one.
+void reload(const UsdStageRefPtr& stage) {
+  stage->Reload();
+  for (const auto& layer : stage->GetUsedLayers()) if (!layer->IsAnonymous()) layer->Reload(true);
+}
 }
 
 int main() {
@@ -95,12 +101,12 @@ int main() {
 
     auto time_before = fs::last_write_time(target / "mod.usda");
     doc.dispatch({{"op", "transform"}, {"path", light}, {"translation", {9, 8, 7}}});
-    doc.dispatch({{"op", "game_sync"}}); stage->Reload();
+    doc.dispatch({{"op", "game_sync"}}); reload(stage);
     GfMatrix4d transform; bool reset = false;
     UsdGeomXformable(stage->GetPrimAtPath(SdfPath(light))).GetLocalTransformation(&transform, &reset);
     check(transform.ExtractTranslation() == GfVec3d(9, 8, 7), "Committed transforms must publish to the game");
     check(fs::last_write_time(target / "mod.usda") > time_before, "Each publication must notify Remix's root-file watcher");
-    doc.undo(); doc.dispatch({{"op", "game_sync"}}); stage->Reload();
+    doc.undo(); doc.dispatch({{"op", "game_sync"}}); reload(stage);
     UsdGeomXformable(stage->GetPrimAtPath(SdfPath(light))).GetLocalTransformation(&transform, &reset);
     check(transform.ExtractTranslation() == GfVec3d(1, 2, 3), "Undo history must remain functional after publication");
     doc.redo(); doc.dispatch({{"op", "game_sync"}});

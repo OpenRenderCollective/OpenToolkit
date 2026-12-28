@@ -71,7 +71,7 @@ python scripts/bootstrap.py run -- --project=/path/to/mod_project.usda
 - `bootstrap.py godot` builds the custom Godot 4 editor with the external Vulkan frame patch (`patches/godot-external-frame.patch`).
 - `bootstrap.py editor` compiles the native GDExtension (`app/bin/libremix_editor.so` on Linux or `.dll` on Windows) and the native renderer worker.
 - `bootstrap.py openremix` builds the OpenRemix runtime used by the OpenRemix viewport.
-- `bootstrap.py portable` assembles a portable archive (Linux x86_64 only; it does not include the Windows Remix Plus worker).
+- `bootstrap.py portable` assembles a portable package: an archive on Linux (without the Windows Remix Plus worker), or a folder on Windows with prebuilt OpenRemix and Remix Plus runtimes. See [Portable packaging](../developers/building.md#portable-packaging).
 - For manual CMake/clang-cl flags and developer builds, see [Building from source](../developers/building.md).
 
 </details>

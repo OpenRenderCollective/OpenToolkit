@@ -128,7 +128,7 @@ func _query(data: Dictionary) -> Dictionary:
 func document_changed(state: Dictionary) -> void:
 	var paths: Array = state.get("logic_graphs", [])
 	if catalogue.is_empty() and state.get("open", false):
-		var loaded := _query({"op": "logic_catalogue"})
+		var loaded := _query({"op": "logic_catalogue", "path": ProjectSettings.globalize_path("res://logic/catalogue")})
 		catalogue = loaded.get("components", [])
 		options = loaded.get("options", [])
 		game_values = loaded.get("game_values", [])

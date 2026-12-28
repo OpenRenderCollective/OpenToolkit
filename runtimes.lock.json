@@ -1,0 +1,4 @@
+{
+  "openremix": {"repository": "OpenRenderCollective/OpenRemix", "tag": "nightly", "asset": "openremix-windows-x64.zip"},
+  "remix-plus": {"repository": "RemixProjGroup/dxvk-remix", "tag": "remix-plus-2.2.1", "asset": "Remix_Plus_v2.2.1_for_x64_games.zip", "sha256": "748dce376c4ee34e2f41251633036b75935109f77bff926e504f3dbe1472ffa6"}
+}
